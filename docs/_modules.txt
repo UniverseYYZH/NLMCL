@@ -1,0 +1,41 @@
+file                        lines  defs  doc
+main.py                      1659     3  NLCL 入口：本地 Minecraft 版本扫描与展示（第一阶段模块 1）。
+download_ui.py               1244     3  版本下载弹窗（原版 / Fabric / Forge + Java 运行时）。
+launch_console_ui.py          953     3  非模态启动控制台：多实例选择、独立日志、导出和停止。
+account_ui.py                 835     3  账号管理弹窗：微软登录、离线登录、切换账号与登出。
+version_details_ui.py         667     6  本地版本详情弹窗，以及带两次确认的版本删除流程。
+multiplayer_ui.py             560     1  局域网联机页面：端口识别、本地地址复制和直连加入房间。
+launch_settings_ui.py         486     3  Java 与启动参数设置弹窗。
+settings_ui.py                486     1  独立设置页面：外观、Java、下载、日志和账号入口。
+lan_scan_ui.py                485     1  局域网房间扫描页面：发现、收藏、加入和联机二维码。
+launch_controller.py          437     5  多实例游戏启动控制器：每个实例独立进程、独立日志、独立状态。
+snapshot_ui.py                409     1  实例轻量快照页面：saves / config / options.txt。
+game_launcher.py              407    15  游戏启动前检查、JVM 参数与 minecraft-launcher-lib 启动命令构建。
+mod_import.py                 355    18  拖拽导入：mods jar 与 Modrinth .mrpack 整合包。
+version_downloader.py         355    10  Minecraft 版本列表获取与通用后台安装任务。
+skin_ui.py                    338     1  皮肤管理弹窗：上传、历史、账号选择、2D 头像预览。
+import_ui.py                  333     1  拖拽导入弹窗：mod jar 与 Modrinth .mrpack。
+microsoft_auth.py             326    14  微软账号设备码登录（OAuth 2.0 Device Authorization Grant）。
+lan_scan.py                   316    13  局域网房间扫描：UDP 广播 + Minecraft Server List Ping + 收藏 + 二维码。
+account_manager.py            293     8  账号数据模型与 JSON 持久化。
+version_details.py            281    13  本地版本详情扫描与安全删除。
+skin_manager.py               270     7  账号皮肤管理：上传、历史、账号选择和 2D 头像渲染。
+java_runtime.py               268    10  Minecraft 版本对应的 Java 版本推荐与 Mojang 运行时查询。
+launch_settings.py            237    12  Java 与启动参数配置：JSON 持久化、内存规范化、Java 17 校验。
+snapshot_manager.py           207     6  实例轻量快照：只备份 saves、config、options.txt。
+theme_manager.py              193     4  NLCL 全局配色主题：三套主题、持久化与已加载 UI 模块热替换。
+version_scanner.py            190     8  扫描本地 .minecraft 中已经安装的 Minecraft 版本。
+drop_support.py               172     3  Windows 原生文件拖拽（Flet 0.28 没有外部文件 drop API）。
+multiplayer.py                152     7  局域网联机辅助：Minecraft LAN 广播识别、端口校验和本地地址。
+log_tags.py                    92     3  游戏日志语义分类：模组冲突、Java 不兼容、资源加载失败、正常信息。
+java_bindings.py               85     2  实例级 Java 绑定（不修改全局「Java 与启动」设置）。
+app_settings.py                79     4  全局设置存储：下载目录、限速、日志偏好。
+instance_registry.py           72     2  NLCL 独立实例注册表：Modrinth 整合包导入后的实例根目录。
+ui_theme.py                    52     0  NLCL 的界面主题：颜色、间距和版本类型样式。
+download_throttle.py           48     3  全局下载限速：通过 urllib3 读取包装实现，不修改下载模块代码。
+launcher_core.py               48     4  
+ui_helpers.py                  43     4  界面上的小格式化函数，供版本页和下载弹窗共用。
+utils.py                       15     1  旧的日志辅助函数。
+
+TOTAL 37 files, 13448 lines
+tests: account_manager, app_settings, core, download_ui, game_launcher, import, java_runtime, lan_scan, launch_controller, launch_settings, log_tags, multiplayer, skin, snapshot, theme, version_details, version_downloader, version_scanner
