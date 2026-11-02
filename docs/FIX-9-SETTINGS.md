@@ -42,6 +42,13 @@
 - `AppearanceSettingsTests.Applies_saved_theme_and_scale_on_initialize`
 - `AppearanceSettingsTests.Changing_theme_applies_it_and_persists`
 
+
+## 追加：滑块缩放 + 跟随系统（同日）
+
+- **缩放改为滑块**：80%–150%，步长 5，右侧实时显示百分比；拖动即时生效并保存
+- **主题新增「跟随系统」**：读 `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize\AppsUseLightTheme`（0=深色），
+  并监听 `SystemEvents.UserPreferenceChanged`——用户在 Windows 设置里切浅色/深色时启动器自动跟随，无需重启
+- Slider 也做了主题化模板（细轨道 + 圆点），避免深色下露出系统浅色控件
 ## 已知限制
 
 - 「下载线程 / 新实例默认内存」两个设置**字段已留、界面暂未放**：
