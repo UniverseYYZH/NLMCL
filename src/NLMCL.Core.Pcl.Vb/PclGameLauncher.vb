@@ -49,7 +49,8 @@ Namespace Global.NLMCL.Core.Pcl.Vb
             Optional ExtraGameArgs As IEnumerable(Of String) = Nothing,
             Optional ClientId As String = Nothing,
             Optional Xuid As String = Nothing,
-            Optional RamMb As Integer = 0) As String
+            Optional RamMb As Integer = 0,
+            Optional ExtraJvmArgs As String = Nothing) As String
 
             If Instance Is Nothing Then Throw New ArgumentNullException(NameOf(Instance))
 
@@ -74,8 +75,23 @@ Namespace Global.NLMCL.Core.Pcl.Vb
             If ExtraGameArgs IsNot Nothing Then Options.ExtraGameArgs.AddRange(ExtraGameArgs)
             CurrentLaunchOptions = Options
 
-            ' 入口只用 McLaunchLog 输出，不碰 Loader，因此传 Nothing 是安全的。
-            McLaunchArgumentMain(Nothing)
+            ' 额外 JVM 参数（外置登录的 -javaagent:authlib-injector.jar=apiRoot）。
+            ' PCL 的参数管线从 Settings 的 VersionAdvanceJvm 读这一项，所以临时写入、
+            ' 构建完立刻还原，不污染用户/实例自己的设置。
+            Dim previousJvmArgs As String = Nothing
+            If Not String.IsNullOrWhiteSpace(ExtraJvmArgs) Then
+                previousJvmArgs = Settings.Get(Of String)("VersionAdvanceJvm", Instance:=Instance)
+                Settings.Set("VersionAdvanceJvm", ExtraJvmArgs, Instance:=Instance)
+            End If
+
+            Try
+                ' 入口只用 McLaunchLog 输出，不碰 Loader，因此传 Nothing 是安全的。
+                McLaunchArgumentMain(Nothing)
+            Finally
+                If Not String.IsNullOrWhiteSpace(ExtraJvmArgs) Then
+                    Settings.Set("VersionAdvanceJvm", If(previousJvmArgs, String.Empty), Instance:=Instance)
+                End If
+            End Try
 
             ' PCL 的替换表**没有** ${clientid} / ${auth_xuid}（整个仓库搜不到 xuid），
             ' 而 1.19+ 的原版参数里就有这两个。PCL 自己启动时会把字面量直接塞给游戏——
@@ -309,7 +325,8 @@ Namespace Global.NLMCL.Core.Pcl.Vb
                         Uuid:=If(Request.PlayerUuid, String.Empty),
                         AccessToken:=If(Request.AccessToken, "0"),
                         ServerIp:=Request.ServerAddress,
-                        RamMb:=Request.MaximumMemoryMb)
+                        RamMb:=Request.MaximumMemoryMb,
+                        ExtraJvmArgs:=Request.ExtraJvmArguments)
                 End Function)
 
             ' 工作目录必须是**版本目录**（PCL 的 PathIndie），不是 .minecraft 根：

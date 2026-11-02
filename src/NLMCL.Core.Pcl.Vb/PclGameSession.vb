@@ -163,7 +163,8 @@ Namespace Global.NLMCL.Core.Pcl.Vb
                         Uuid:=If(Request.PlayerUuid, String.Empty),
                         AccessToken:=If(Request.AccessToken, "0"),
                         ServerIp:=Request.ServerAddress,
-                        RamMb:=Request.MaximumMemoryMb)
+                        RamMb:=Request.MaximumMemoryMb,
+                        ExtraJvmArgs:=Request.ExtraJvmArguments)
                 End Function)
 
             ' 同 PclGameLauncher：工作目录必须是版本目录（理由见那里的注释）
