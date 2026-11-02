@@ -193,3 +193,22 @@ exe 同目录 `startup.log` 三份，其中至少一份能落地，并记录每�
 - `LaunchConsoleViewModelTests.Exit_that_happened_before_subscription_is_still_reported`
 - `LaunchCommandBuilderTests.Applies_requested_memory_to_xmx`
 - `JavaVersionProbeTests.*`
+
+### 12. 两个启动入口统一为会话模式
+
+**现象**：从「本地版本」点「启动游戏」，游戏能跑，但「启动与日志」里**一行日志都没有**，
+也没法用那里的「停止」。两个入口各自独立。
+
+**根因**：主界面走 `IGameLauncher`（发射后不管，不捕获 stdout），控制台页走
+`IGameSessionLauncher`（捕获输出）。`Console` 只认后者创建的会话。
+
+**改法**：
+
+- `LaunchConsoleViewModel.Attach(IGameSession)`：接管一个已在运行的会话
+  （订阅输出/退出、置运行态、补查已退出终态），`StartAsync` 也复用它；
+- `MainViewModel` 注入 `IGameSessionLauncher`（可选参数，单测可为 null）：
+  有它就走会话式启动，成功后把会话交给 `Console`，状态栏提示「日志见「启动与日志」」；
+  游戏已在运行时拒绝重复启动。
+- 没有 session launcher 时（老测试/降级）仍走 `IGameLauncher`。
+
+回归测试：`MainViewModelLaunchTests.Main_launch_hands_the_session_to_the_console`。
