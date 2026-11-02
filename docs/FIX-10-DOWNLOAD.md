@@ -37,6 +37,32 @@
 - **安装弹层**：列表改为「点整行 → 弹出安装窗口」，在窗口里选加载器（原版/Fabric）与加载器版本，
   进度条与状态也在弹层里；安装成功后自动关闭并刷新「已安装」标记
 - 列表绑定改为 `FilteredVersions`；页面顶部的加载器卡片已移除（挪进弹层）
+
+## 追加：Fabric 安装卡死的根因与修复（同日）
+
+现象：装 `1.21.2` + Fabric，进度停在 `下载游戏资源 x/3985` 或报
+`通过网络请求直接下载小文件失败 (...intermediary-1.21.2.jar.nlmcl-tmp)`。
+
+三步定位：
+
+1. **串行下载**：3985 个资源逐个下，一个文件一次 TLS 往返 → 改为有限并发（1–16，跟设置里的下载线程走）
+2. **挂死连接**：并发后仍会停住 → 单文件改「停滞检测」：每 2 秒看临时文件大小，
+   连续 30 秒不增长才判定死连接（固定 45 秒超时会误杀慢速但仍在传的文件）
+3. **真正的根因**：Fabric 的库来自 `maven.fabricmc.net`，国内直连超时。
+   PCL 自己会把它改写成 `bmclapi2.bangbang93.com/maven`（`ModMinecraft.vb:1871`），我们漏了这条规则。
+
+关键细节：bmclapi 的 `/maven` 对 Fabric 库**只认 `PCL2/...` 的 User-Agent**
+（默认 UA 返回 403，`PCL2/2.13.1.1` 返回 200、693KB/643ms）。
+ModNet 发的正好是 PCL2 的 UA，所以这条改写是通的。
+
+现在的镜像规则：
+
+| 原地址 | 镜像 |
+|---|---|
+| `meta.fabricmc.net/...` | `bmclapi2.bangbang93.com/fabric-meta/...` |
+| `maven.fabricmc.net/...` | `bmclapi2.bangbang93.com/maven/...` |
+
+实测：修复后 `1.21.2 + Fabric 0.20.1` 安装成功。
 ## 仍未做：字节级进度
 
 `InstallProgress` 只有 Stage + Percent（按阶段/文件数估算）与恒为 0 的 `BytesPerSecond`。
