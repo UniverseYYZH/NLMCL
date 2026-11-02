@@ -49,14 +49,14 @@ OAuth / Xbox 的错误本来就是用 4xx + 正文表达的，这样：
 （PCL 也是让用户/分支自己配）。注册步骤：
 
 1. <https://portal.azure.com> → Microsoft Entra ID → 应用注册 → 新注册
-2. 名称随意（如 `NLCL`）；受支持的账户类型选 **"个人 Microsoft 账户"**
+2. 名称随意（如 `NLMCL`）；受支持的账户类型选 **"个人 Microsoft 账户"**
 3. 「身份验证」→ 允许公共客户端流 = **是**（设备码流程必需，不需要 client secret / 重定向 URI）
 4. 复制「应用程序(客户端) ID」
 
 然后设置环境变量并重启启动器：
 
 ```powershell
-setx NLCL_MS_CLIENT_ID "<你的 client id>"
+setx NLMCL_MS_CLIENT_ID "<你的 client id>"
 ```
 
 ## 已知限制

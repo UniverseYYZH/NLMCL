@@ -1,6 +1,6 @@
 # 迁移映射：Python/Flet → C#/WPF + PCL
 
-> 上游源码：`legacy/`（来自 [UniverseYYZH/NLCL](https://github.com/UniverseYYZH/NLCL)，main 分支快照）
+> 上游源码：`legacy/`（来自 [UniverseYYZH/NLMCL](https://github.com/UniverseYYZH/NLMCL)，main 分支快照）
 > 规模：**37 个业务文件 / 13,448 行**；18 个测试文件 / 1,946 行
 > 目的：把每一行 Python 归到一个明确去向，避免迁移时"边看边决定"
 
@@ -37,7 +37,7 @@
 
 ## 3. B 桶：自有业务（迁移为 C#）
 
-这些是 PCL **没有**的能力，也是 NLCL 与 PCL 的差异点。
+这些是 PCL **没有**的能力，也是 NLMCL 与 PCL 的差异点。
 
 | Python 模块 | 行数 | 目标位置 | 里程碑 |
 |---|---:|---|---|
@@ -75,7 +75,7 @@
 | `skin_ui.py` | 338 | `SkinDialog` | M5 |
 | `import_ui.py` | 333 | `ImportDialog` | M5 |
 | `theme_manager.py` | 193 | `ThemeService`（切换 `ResourceDictionary`，替代"改写模块全局变量"的取巧做法） | M2 |
-| `drop_support.py` | 172 | `NLCL.Platform/Win32FileDrop`（`DragAcceptFiles` + `WM_DROPFILES`） | M3 |
+| `drop_support.py` | 172 | `NLMCL.Platform/Win32FileDrop`（`DragAcceptFiles` + `WM_DROPFILES`） | M3 |
 | `ui_theme.py` | 52 | `Themes/Design.xaml`（颜色令牌见附录） | M2 |
 | `ui_helpers.py` | 43 | `ValueConverters` / `Formatters` | M2 |
 

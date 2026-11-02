@@ -67,7 +67,7 @@ End Function
 自动化：
 
 ```powershell
-& "$env:LOCALAPPDATA\dsh-dotnet\dotnet.exe" build NLCL.sln -c Debug
+& "$env:LOCALAPPDATA\dsh-dotnet\dotnet.exe" build NLMCL.sln -c Debug
 & "$env:USERPROFILE\.nuget\packages\xunit.runner.console\2.9.2\tools\net472\xunit.console.exe" `
-    tests\NLCL.Tests\bin\Debug\net48\NLCL.Tests.dll -parallel none
+    tests\NLMCL.Tests\bin\Debug\net48\NLMCL.Tests.dll -parallel none
 ```

@@ -54,7 +54,7 @@ ModNet.vb（下载，纯净）
 |---|---|
 | `third_party/MeloongCore`（Apache-2.0） | ✅ 已 vendor，`Shared`(netstandard2.0) + `Wpf`(net48) 均编译通过 |
 | 第三方目录构建隔离（`third_party/Directory.Build.*`） | ✅ 关闭中央包管理、LangVersion 降到 12 |
-| PCL 的项目级 `Imports` 清单 | ✅ 已提取，见 `src/NLCL.Core.Pcl.Vb/NLCL.Core.Pcl.Vb.vbproj` |
+| PCL 的项目级 `Imports` 清单 | ✅ 已提取，见 `src/NLMCL.Core.Pcl.Vb/NLMCL.Core.Pcl.Vb.vbproj` |
 | `ModBase` / `ModNet` / `ModLoader` 逐字节复制 | ✅ 已就位（挂起工程中） |
 | `ILoadingTrigger` 等 UI 泄漏类型的垫片 | ✅ `Shim/LoadingShim.vb` |
 | 缺口精确定位 | ✅ 4 个符号：`FrmMain` `FrmSpeedLeft` `Settings` `GetIdentify` |
@@ -106,7 +106,7 @@ ModNet.vb（下载，纯净）
 
 ### 6.2 产出
 
-- `NLCL.Core.Pcl.Vb.dll`（153 KB）= PCL 的 `ModBase` + `ModNet` + `ModLoader` + 5 个垫片文件
+- `NLMCL.Core.Pcl.Vb.dll`（153 KB）= PCL 的 `ModBase` + `ModNet` + `ModLoader` + 5 个垫片文件
 - `PclDownloadService` 实现 `IDownloadService`（`NetDownloadByClient` / `NetRequestByClient`）
 - 3 个测试用**本地 HttpListener** 验证真实下载（不访问外网）
 
@@ -120,7 +120,7 @@ ModNet.vb（下载，纯净）
 | `SecretShim.vb` | `ModSecret` 的 `SecretCdnSign` / `SecretHeadersSign` / `RequestTaskTempFolder` |
 | `MyResourcesShim.vb` | VB 自动生成的 `My.Resources` |
 
-**已记录的行为偏离**：User-Agent 改为 `NLCL/{version}`（不再冒充 PCL），Referer 不再指向 PCL 服务器，`Telemetry` 一律丢弃。
+**已记录的行为偏离**：User-Agent 改为 `NLMCL/{version}`（不再冒充 PCL），Referer 不再指向 PCL 服务器，`Telemetry` 一律丢弃。
 
 ### 6.4 M3-B 还缺什么
 
@@ -200,7 +200,7 @@ ModLoader.vb 37 KB   LoaderBase / LoaderTask + 加载器安装
 | `GetMcFoolName` | 原样返回名字 |
 | `New Run(...)` 需要 `System.Windows.Documents` | 加项目级 Imports，不改 vendor 代码 |
 
-至此 `McInstance` 可用，`NLCL.Core.Pcl.Vb.dll` 从 153 KB 增至约 190 KB。
+至此 `McInstance` 可用，`NLMCL.Core.Pcl.Vb.dll` 从 153 KB 增至约 190 KB。
 
 ### 8.2 但 `ModDownload` 是一整簇
 
@@ -272,7 +272,7 @@ Vendor/  ModBase.vb · ModNet.vb · ModLoader.vb · ModMinecraft.McInstance.vb
 
 | 收益 | 说明 |
 |---|---|
-| **删掉了自建垫片 `PclCompat.cs`** | `NLCL.Core.Pcl` 现在引用**真正的 MeloongCore**，`RegexSeek` / `Capitalize` / `GetOrDefault` / `FileUtils` / `Logger` 全部用上游实现。垫片从 6 个减到 5 个，且语义保真度提高 |
+| **删掉了自建垫片 `PclCompat.cs`** | `NLMCL.Core.Pcl` 现在引用**真正的 MeloongCore**，`RegexSeek` / `Capitalize` / `GetOrDefault` / `FileUtils` / `Logger` 全部用上游实现。垫片从 6 个减到 5 个，且语义保真度提高 |
 | `WikiEntry.cs` | 已 vendor（未使用），证明资源子系统的 **C# 部分**可以独立进来 |
 | 确认了边界 | 现在能明确说：PCL 的可复用面止于「传输层 + 加载框架 + 版本识别 + McInstance」，再往上都是 UI |
 

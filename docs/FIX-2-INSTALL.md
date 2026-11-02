@@ -23,7 +23,7 @@
 **改法**：
 
 - 优先读顶层 `sha1` / `size`，再回退 `downloads.artifact.*`；
-- 下载先写 `<文件>.nlcl-tmp`，校验通过后替换；失败/取消会删掉临时文件；
+- 下载先写 `<文件>.nlmcl-tmp`，校验通过后替换；失败/取消会删掉临时文件；
 - `IsUpToDate`：有 sha1 比哈希，有大小比大小，两者都没有时至少排除 0 字节文件。
 
 ### 3. 版本 JSON 在下载之前就落盘，失败留下"半装版本"
@@ -94,9 +94,9 @@
 自动化：
 
 ```powershell
-& "$env:LOCALAPPDATA\dsh-dotnet\dotnet.exe" build NLCL.sln -c Debug
+& "$env:LOCALAPPDATA\dsh-dotnet\dotnet.exe" build NLMCL.sln -c Debug
 & "$env:USERPROFILE\.nuget\packages\xunit.runner.console\2.9.2\tools\net472\xunit.console.exe" `
-    tests\NLCL.Tests\bin\Debug\net48\NLCL.Tests.dll -parallel none
+    tests\NLMCL.Tests\bin\Debug\net48\NLMCL.Tests.dll -parallel none
 ```
 
 新增回归测试：

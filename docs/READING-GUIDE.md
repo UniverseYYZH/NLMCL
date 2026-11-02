@@ -1,4 +1,4 @@
-# NLCL 代码阅读指南
+# NLMCL 代码阅读指南
 
 > 状态：已采纳
 > 日期：2026-10-31
@@ -33,7 +33,7 @@ AI 生成代码的典型故障不是「编译不过」，而是**「看起来对
 
 ## 1. 四条纪律
 
-1. **从契约往下读，不从 UI 往上读。** 契约稳定，UI 会变。先读 `NLCL.Abstractions`，能省掉一半返工。
+1. **从契约往下读，不从 UI 往上读。** 契约稳定，UI 会变。先读 `NLMCL.Abstractions`，能省掉一半返工。
 2. **一次只追一条请求。** 扫描、安装、启动，三条线分开读；混着读必然迷失在 `MainViewModel`。
 3. **测试当文档，先看 Arrange。** 断言告诉你「正确行为是什么」，Arrange 告诉你「怎么造出这个场景」。
 4. **vendor 只读边界。** `Vendor/ModNet.vb`（1,933 行）不需要读；`PclDownloadService.vb`（145 行）才是你要读的。
@@ -44,15 +44,15 @@ AI 生成代码的典型故障不是「编译不过」，而是**「看起来对
 
 | 程序集 | 文件 | 行数 | 定位 | 读法 |
 |---|---:|---:|---|---|
-| `NLCL.Abstractions` | 12 | 706 | 端口与 DTO | **全部精读** |
-| `NLCL.Core` | 20 | 3,286 | 领域与编排 | 精读安装/设置，账号选读 |
-| `NLCL.Core.Pcl` | 9 | 1,131 | C# 防腐层 + vendor | 精读 241 行，vendor 按需 |
-| `NLCL.App.ViewModels` | 4 | 1,671 | 展示逻辑（零 WPF） | 精读 Download/Console，Main 按需 |
-| `NLCL.App` | 17 | 1,713 | WPF + 组合根 | 精读 `App.xaml.cs` 149 行，XAML 只看绑定 |
-| `NLCL.Core.Pcl.Vb` | 23 | 8,164 | VB 适配 + vendor | **只读 4 个适配器（793 行）** |
-| `NLCL.Tests` | 37 | 6,140 | 行为规格 | 按索引查 |
+| `NLMCL.Abstractions` | 12 | 706 | 端口与 DTO | **全部精读** |
+| `NLMCL.Core` | 20 | 3,286 | 领域与编排 | 精读安装/设置，账号选读 |
+| `NLMCL.Core.Pcl` | 9 | 1,131 | C# 防腐层 + vendor | 精读 241 行，vendor 按需 |
+| `NLMCL.App.ViewModels` | 4 | 1,671 | 展示逻辑（零 WPF） | 精读 Download/Console，Main 按需 |
+| `NLMCL.App` | 17 | 1,713 | WPF + 组合根 | 精读 `App.xaml.cs` 149 行，XAML 只看绑定 |
+| `NLMCL.Core.Pcl.Vb` | 23 | 8,164 | VB 适配 + vendor | **只读 4 个适配器（793 行）** |
+| `NLMCL.Tests` | 37 | 6,140 | 行为规格 | 按索引查 |
 
-`NLCL.Core.Pcl.Vb` 的 8,164 行拆开看：vendor 6,455，Shim 916，**真正的适配器只有 793 行**。这就是 vendor 的收益——你只需要读那 793 行。
+`NLMCL.Core.Pcl.Vb` 的 8,164 行拆开看：vendor 6,455，Shim 916，**真正的适配器只有 793 行**。这就是 vendor 的收益——你只需要读那 793 行。
 
 ---
 
@@ -67,18 +67,18 @@ AI 生成代码的典型故障不是「编译不过」，而是**「看起来对
 
 | 项目 | 依赖 |
 |---|---|
-| `NLCL.Abstractions` | 无 |
-| `NLCL.Core` | Abstractions、MeloongCore.Shared |
-| `NLCL.Core.Pcl` | Abstractions、MeloongCore.Shared |
-| `NLCL.Core.Pcl.Vb` | Abstractions、Core.Pcl、MeloongCore.Shared、MeloongCore.Wpf |
-| `NLCL.App.ViewModels` | Abstractions、Core |
-| `NLCL.App` | 以上全部（组合根） |
-| `NLCL.Tests` | 以上全部 |
+| `NLMCL.Abstractions` | 无 |
+| `NLMCL.Core` | Abstractions、MeloongCore.Shared |
+| `NLMCL.Core.Pcl` | Abstractions、MeloongCore.Shared |
+| `NLMCL.Core.Pcl.Vb` | Abstractions、Core.Pcl、MeloongCore.Shared、MeloongCore.Wpf |
+| `NLMCL.App.ViewModels` | Abstractions、Core |
+| `NLMCL.App` | 以上全部（组合根） |
+| `NLMCL.Tests` | 以上全部 |
 
 **检查点**（不看代码回答）：
-- 为什么 `NLCL.Abstractions` 用 `netstandard2.0`，其他用 `net48`？
-- `NLCL.Core` 引用 `NLCL.Core.Pcl` 会怎样？为什么这是「好事」？
-- `NLCL.Core` 为什么可以依赖 `third_party/MeloongCore`，却不可以依赖 `NLCL.Core.Pcl`？
+- 为什么 `NLMCL.Abstractions` 用 `netstandard2.0`，其他用 `net48`？
+- `NLMCL.Core` 引用 `NLMCL.Core.Pcl` 会怎样？为什么这是「好事」？
+- `NLMCL.Core` 为什么可以依赖 `third_party/MeloongCore`，却不可以依赖 `NLMCL.Core.Pcl`？
 - 如果明天要把 PCL 换成 `CmlLib.Core`，要改哪几个项目？哪一层一行都不用动？
 
 ### U1 · 契约层 706 行（2 小时）
@@ -112,7 +112,7 @@ AI 生成代码的典型故障不是「编译不过」，而是**「看起来对
 
 ### U2 · 组合根 149 行（1 小时）
 
-读 `NLCL.App/App.xaml.cs` 全文。这是整个项目信息密度最高的文件。
+读 `NLMCL.App/App.xaml.cs` 全文。这是整个项目信息密度最高的文件。
 
 **检查点**：
 - `PclBootstrap.InitializeOnUiThread()` 为什么必须在任何网络调用之前、且在当前线程执行？（提示：`UiThreadId` 记错会怎样）
@@ -124,11 +124,11 @@ AI 生成代码的典型故障不是「编译不过」，而是**「看起来对
 
 | 文件 | 行数 | 读法 |
 |---|---:|---|
-| `NLCL.Core.Pcl/PclVersionCatalog.cs` | 241 | **精读**，全仓唯一的防腐层 |
-| `NLCL.Core.Pcl/Vendor/McVersion.cs` | 295 | 只读构造函数与公开属性 |
-| `NLCL.App.ViewModels/MainViewModel.cs`（`RefreshAsync`，第 876 行起） | ≈90 | 选读 |
-| `NLCL.Tests/PclVersionCatalogTests.cs` | 189 | 读完再看 |
-| `NLCL.Tests/RealMinecraftDirectoryTests.cs` | 97 | 读完再看 |
+| `NLMCL.Core.Pcl/PclVersionCatalog.cs` | 241 | **精读**，全仓唯一的防腐层 |
+| `NLMCL.Core.Pcl/Vendor/McVersion.cs` | 295 | 只读构造函数与公开属性 |
+| `NLMCL.App.ViewModels/MainViewModel.cs`（`RefreshAsync`，第 876 行起） | ≈90 | 选读 |
+| `NLMCL.Tests/PclVersionCatalogTests.cs` | 189 | 读完再看 |
+| `NLMCL.Tests/RealMinecraftDirectoryTests.cs` | 97 | 读完再看 |
 
 **检查点**：
 - 从「用户点刷新」到「列表出现」的完整调用栈有哪 5 层？
@@ -243,7 +243,7 @@ AI 生成代码的典型故障不是「编译不过」，而是**「看起来对
 
 读完 U0–U7 后，不看代码回答：
 
-1. **依赖题**：有人在 `NLCL.Core` 里加了 `using NLCL.Core.Pcl;`，编译会失败吗？为什么？如果没失败，说明哪里出了问题？
+1. **依赖题**：有人在 `NLMCL.Core` 里加了 `using NLMCL.Core.Pcl;`，编译会失败吗？为什么？如果没失败，说明哪里出了问题？
 2. **链路题**：版本列表是空的。说出从 UI 到磁盘的 3 个可能断点，以及各自的排查方法。
 3. **契约题**：要加「快照」功能，先改哪个文件？为什么不能先写实现？
 4. **验收题**：把「启动要正常」改写成一条能被测试自动判定的验收标准。
@@ -256,10 +256,10 @@ AI 生成代码的典型故障不是「编译不过」，而是**「看起来对
 
 AI 的改动会「看起来对」。审 diff 时优先搜这七类：
 
-| # | 高危模式 | 为什么危险 | 怎么查（在 `NLCL/` 下执行） |
+| # | 高危模式 | 为什么危险 | 怎么查（在 `NLMCL/` 下执行） |
 |---|---|---|---|
-| 1 | `NLCL.Core` 里出现 `using NLCL.Core.Pcl` | 破坏依赖规则 2 | `Get-ChildItem src\NLCL.Core -Recurse -Filter *.cs \| Select-String 'Core\.Pcl'` |
-| 2 | ViewModel 里出现 `System.Windows` | 展示层从此不可单测 | `Get-ChildItem src\NLCL.App.ViewModels -Filter *.cs \| Select-String 'System\.Windows'` |
+| 1 | `NLMCL.Core` 里出现 `using NLMCL.Core.Pcl` | 破坏依赖规则 2 | `Get-ChildItem src\NLMCL.Core -Recurse -Filter *.cs \| Select-String 'Core\.Pcl'` |
+| 2 | ViewModel 里出现 `System.Windows` | 展示层从此不可单测 | `Get-ChildItem src\NLMCL.App.ViewModels -Filter *.cs \| Select-String 'System\.Windows'` |
 | 3 | `catch { }` 或 `catch (Exception) { }` 后继续 | 掩盖失败，故障后移 | `Get-ChildItem src -Recurse -Filter *.cs \| Select-String -Pattern 'catch\s*(\(Exception\))?\s*\{\s*\}'` |
 | 4 | `async void`（事件处理器除外） | 异常无法被捕获 | `Get-ChildItem src -Recurse -Filter *.cs \| Select-String 'async void'` |
 | 5 | 改动 `Vendor/` 下的文件 | 违反「逐字节一致」 | `git status --short \| Select-String 'Vendor/'` |
@@ -293,7 +293,7 @@ AI 的改动会「看起来对」。审 diff 时优先搜这七类：
 
 ```powershell
 # 每个程序集的文件数与物理行数
-Get-ChildItem NLCL\src -Directory | ForEach-Object {
+Get-ChildItem NLMCL\src -Directory | ForEach-Object {
     $files = Get-ChildItem $_.FullName -Recurse -Include *.cs,*.xaml,*.vb -File |
         Where-Object { $_.FullName -notmatch '\\(obj|bin)\\' }
     $lines = 0

@@ -12,19 +12,19 @@ Minecraft 各版本对 Java 有硬性要求（1.20.1 要 17、1.21 要 21）。
 
 ## 改了什么
 
-### 1. 新增 `IJavaRuntimeInstaller`（`NLCL.Abstractions`）
+### 1. 新增 `IJavaRuntimeInstaller`（`NLMCL.Abstractions`）
 
 ```csharp
 Task<JavaRuntime> InstallAsync(string component, IProgress<InstallProgress>? progress, CancellationToken ct);
 ```
 
-### 2. 实现 `JavaRuntimeInstaller`（`NLCL.Core`）
+### 2. 实现 `JavaRuntimeInstaller`（`NLMCL.Core`）
 
 - 清单地址沿用 PCL `ModJava.vb` 里的那份：
   `https://piston-meta.mojang.com/v1/products/java-runtime/2ec0cc96.../all.json`
 - 流程：全量清单 → `windows-x64` → `组件[0].manifest.url` → 平台清单 → `files`（跳过 `directory` / `link`）
   → 逐个下载到 `%APPDATA%\.minecraft\runtime\<component>\`（与 Mojang 官方启动器一致，PCL 的 JavaUtils 能扫到）
-- 每个文件先写 `.nlcl-tmp`、sha1 校验通过再替换；已存在且哈希一致的文件跳过（可重复调用做增量修复）
+- 每个文件先写 `.nlmcl-tmp`、sha1 校验通过再替换；已存在且哈希一致的文件跳过（可重复调用做增量修复）
 - 安装完用 JDK 自带的 `release` 文件识别真实主版本（`JavaVersionProbe`）
 
 **为什么没有直接调 PCL 的 `SelectOrDownloadJava`**：那个函数把「挑 Java → 弹窗 → 下载 → 刷新列表」

@@ -102,7 +102,7 @@ Shim        6 个
 - \PclLaunchCommandBuilder\：摆好全局量→调 PCL 参数管线→返回命令行
 - \PclGameLauncher : IGameLauncher\：构建命令行 + \Process.Start\
 - \PclJavaLocator : IJavaLocator\：调 PCL 的 \JavaUtils.RefreshListAsync\，结果经 \Configs.JavaList\ 取回
-- \LogClassifier\（\NLCL.Core\）：移植 legacy 的 \log_tags.py\，含判定优先级
+- \LogClassifier\（\NLMCL.Core\）：移植 legacy 的 \log_tags.py\，含判定优先级
 
 测试：**44 个全绿**，其中
 - 3 条命令行测试（\\\ 无残留、资源索引名、额外参数与直连）

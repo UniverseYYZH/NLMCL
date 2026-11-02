@@ -4,9 +4,9 @@
 
 | 能力 | 位置 |
 |---|---|
-| 账号模型（名字 / UUID / 类型 / 令牌） | `NLCL.Abstractions/Accounts.cs` |
-| 离线 UUID 推导（`md5("OfflinePlayer:" + 名字)` → UUID v3） | `NLCL.Core/Accounts/AccountService.cs` |
-| 持久化（`%APPDATA%\NLCL\accounts.json`） | `JsonAccountStore` |
+| 账号模型（名字 / UUID / 类型 / 令牌） | `NLMCL.Abstractions/Accounts.cs` |
+| 离线 UUID 推导（`md5("OfflinePlayer:" + 名字)` → UUID v3） | `NLMCL.Core/Accounts/AccountService.cs` |
+| 持久化（`%APPDATA%\NLMCL\accounts.json`） | `JsonAccountStore` |
 | 启动时携带身份 | `LaunchRequest.PlayerName/PlayerUuid/AccessToken` + `WithAccount()` |
 | 界面 | 侧栏账号卡 → 弹层输入名字 → 登录 / 退出 |
 

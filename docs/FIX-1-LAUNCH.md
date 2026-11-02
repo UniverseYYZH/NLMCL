@@ -3,7 +3,7 @@
 > 日期：2026-10-30
 > 范围：模块 1（启动链路）。安装器、下载页、账号、设置属于后续模块，本次**未动**。
 > 结论：编译 0 警告 0 错误；测试 143 → 165，全绿。
-> **验收**：用户用工作区外副本（`D:\NLCL-test\NLCL.exe`）实机启动纯净 1.20.1，成功进入主菜单。
+> **验收**：用户用工作区外副本（`D:\NLMCL-test\NLMCL.exe`）实机启动纯净 1.20.1，成功进入主菜单。
 
 ## 修了什么
 
@@ -17,8 +17,8 @@
 
 **改法**：
 
-- 新增端口 `NLCL.Abstractions.IUiDispatcher`（`IsOnUiThread` / `Post`），
-  实现 `NLCL.App.Services.WpfUiDispatcher` 用 `Dispatcher.BeginInvoke` 投递。
+- 新增端口 `NLMCL.Abstractions.IUiDispatcher`（`IsOnUiThread` / `Post`），
+  实现 `NLMCL.App.Services.WpfUiDispatcher` 用 `Dispatcher.BeginInvoke` 投递。
 - `LaunchConsoleViewModel` 注入该端口，`OnOutput` / `OnExited` 只在 UI 线程上改 `Lines`；
   单行渲染失败就地吞掉（不让一行日志带走进程）。
 - 参考 [AGENTS.md](../AGENTS.md) 的"ViewModel 零 WPF 依赖"：封送责任放在端口，VM 本身仍不引用 WPF。
@@ -28,7 +28,7 @@
 - `App.OnStartup` 注册 `DispatcherUnhandledException`（拦下并提示）、
   `AppDomain.UnhandledException`（记日志 + 提示）、`TaskScheduler.UnobservedTaskException`（只记日志）。
 - 启动流程包 `try/catch`：`%APPDATA%` 不可写这类错误现在会弹框说明，而不是闪退。
-- 新增 `NLCL.App.Services.CrashReporter`，日志写到 `%APPDATA%\NLCL\logs\crash-<时间>.log`。
+- 新增 `NLMCL.App.Services.CrashReporter`，日志写到 `%APPDATA%\NLMCL\logs\crash-<时间>.log`。
 
 ### 3. 实例内存设置从未进入命令行
 
@@ -45,7 +45,7 @@
 **根因**：设置里手填 `javaw.exe` 时没有探测环节，`LaunchRequest.JavaVersion` 留空 →
 PCL 按默认 Java 17 生成 JVM 参数，给真正的 Java 8 加 `-XX:+UseZGC`，JVM 拒绝启动且窗口一闪而过。
 
-**改法**：新增 `NLCL.Core.Installing.JavaVersionProbe`，从 JDK 自带的 `release` 文件读
+**改法**：新增 `NLMCL.Core.Installing.JavaVersionProbe`，从 JDK 自带的 `release` 文件读
 `JAVA_VERSION`（`1.8.0_411` → 8、`17.0.9` → 17），`MainViewModel` 在显式路径分支调用它。
 
 ### 5. 控制台启动参数与主界面不一致
@@ -131,8 +131,8 @@ LWJGL 加载不到 `lwjgl.dll`。
 
 ### 9. 控制台日志与启动记录
 
-- 控制台日志逐行落盘：`%APPDATA%\NLCL\logs\console-<时间>.log`（界面只保留 2000 行）。
-- 带控制台的启动也写 `%APPDATA%\NLCL\last-launch.txt`，内容含 Java 路径、Java 版本、
+- 控制台日志逐行落盘：`%APPDATA%\NLMCL\logs\console-<时间>.log`（界面只保留 2000 行）。
+- 带控制台的启动也写 `%APPDATA%\NLMCL\last-launch.txt`，内容含 Java 路径、Java 版本、
   工作目录、完整命令行、退出码——之前只有主界面启动才写，控制台出问题没法复盘。
 
 ### 10. 工作目录用了 `.minecraft` 根，而不是版本目录
@@ -155,25 +155,25 @@ LWJGL 加载不到 `lwjgl.dll`。
 
 ### 11. 排查中发现的"假故障"：工作区路径会禁止进程写外部目录
 
-**现象**：exe 明明是新构建（标题栏显示构建时间），但 `%APPDATA%\NLCL` 下**什么新文件都没有**
+**现象**：exe 明明是新构建（标题栏显示构建时间），但 `%APPDATA%\NLMCL` 下**什么新文件都没有**
 （没有 `last-launch.txt`、没有 `logs\console-*.log`），游戏侧也报崩溃报告 `拒绝访问`。
 
 **实测结论**（与本项目代码无关）：
 
 | 位置 | 写 `%APPDATA%` / `%TEMP%` |
 |---|---|
-| `C:\Users\zack\Documents\deepseek-harness\default-workspace\...\NLCL.exe` | ❌ `UnauthorizedAccessException` |
+| `C:\Users\zack\Documents\deepseek-harness\default-workspace\...\NLMCL.exe` | ❌ `UnauthorizedAccessException` |
 | 同一文件复制到 `D:\...` | ✅ 正常 |
 
 用 `csc` 编的 5 行探针程序复现：**放在该工作区目录下的任何 exe 都被限制为只能写工作区**。
 因此：
 
-- 在 `default-workspace` 里直接跑 `bin\Debug\net48\NLCL.exe` 会表现为"存不了配置、写不了日志"，
+- 在 `default-workspace` 里直接跑 `bin\Debug\net48\NLMCL.exe` 会表现为"存不了配置、写不了日志"，
   并让子进程（游戏）写游戏目录也失败——看起来像启动器 bug，其实是运行位置的限制。
-- **调试/交付时把 exe 复制到工作区之外再运行**（例如 `D:\NLCL-test\`），
+- **调试/交付时把 exe 复制到工作区之外再运行**（例如 `D:\NLMCL-test\`），
   或在发布脚本里把 `artifacts\` 输出到工作区外。
 
-排查用的探针仍然保留：启动时写 `%TEMP%\nlcl-startup.log`、`%APPDATA%\NLCL\startup.log`、
+排查用的探针仍然保留：启动时写 `%TEMP%\nlmcl-startup.log`、`%APPDATA%\NLMCL\startup.log`、
 exe 同目录 `startup.log` 三份，其中至少一份能落地，并记录每个目标的成功/失败原因。
 
 ## 怎么验证
@@ -181,9 +181,9 @@ exe 同目录 `startup.log` 三份，其中至少一份能落地，并记录每�
 见根目录下本次交接说明；自动化部分：
 
 ```powershell
-& "$env:LOCALAPPDATA\dsh-dotnet\dotnet.exe" build NLCL.sln -c Debug
+& "$env:LOCALAPPDATA\dsh-dotnet\dotnet.exe" build NLMCL.sln -c Debug
 & "$env:USERPROFILE\.nuget\packages\xunit.runner.console\2.9.2\tools\net472\xunit.console.exe" `
-    tests\NLCL.Tests\bin\Debug\net48\NLCL.Tests.dll -parallel none
+    tests\NLMCL.Tests\bin\Debug\net48\NLMCL.Tests.dll -parallel none
 ```
 
 新增回归测试：

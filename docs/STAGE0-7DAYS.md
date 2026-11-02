@@ -44,7 +44,7 @@
 
 **目标**：理解「工作区 → 暂存区 → 提交」三级台阶。
 
-**做什么**（在 `NLCL/` 下）：
+**做什么**（在 `NLMCL/` 下）：
 
 ```powershell
 git status
@@ -107,7 +107,7 @@ git reset --hard HEAD               # 工作区也回到最后一次提交
 **做什么**：
 
 ```powershell
-# 在 NLCL/ 下
+# 在 NLMCL/ 下
 .\scripts\build.ps1
 .\scripts\test.ps1
 ```
@@ -129,7 +129,7 @@ git reset --hard HEAD               # 工作区也回到最后一次提交
 
 **目标**：看到 `error CS1061` 之类，30 秒内知道去哪看。
 
-**做什么**：拿 `src/NLCL.Abstractions/Downloads.cs`（38 行，已提交，随便弄坏）当实验品，**故意制造 5 种错误**，每次记录报错原文和错误码：
+**做什么**：拿 `src/NLMCL.Abstractions/Downloads.cs`（38 行，已提交，随便弄坏）当实验品，**故意制造 5 种错误**，每次记录报错原文和错误码：
 
 | # | 怎么弄坏 | 报错码（自己填） | 报错第一句在说什么（自己填） |
 |---|---|---|---|
@@ -139,7 +139,7 @@ git reset --hard HEAD               # 工作区也回到最后一次提交
 | 4 | 把 `Task<string>` 改成 `string` | | |
 | 5 | 把某个参数类型改成不存在的类型名 | | |
 
-每次弄坏后跑 `.\scripts\build.ps1`，**先自己读 30 秒**，实在不懂再问 AI。弄完用 `git restore src/NLCL.Abstractions/Downloads.cs` 复原。
+每次弄坏后跑 `.\scripts\build.ps1`，**先自己读 30 秒**，实在不懂再问 AI。弄完用 `git restore src/NLMCL.Abstractions/Downloads.cs` 复原。
 
 **读什么**：不需要读文档。只学一条规则——**报错从下往上读：最后一行是「哪里错了」，前面的行是「为什么会错」**。
 
@@ -167,9 +167,9 @@ Get-ChildItem src -Recurse -Filter *.csproj,*.vbproj |
 **读什么**：`docs/READING-GUIDE.md` 的 §2 和 U0（约 15 分钟）。
 
 **过关题**（就是 READING-GUIDE U0 的四道，照抄过来）：
-- 为什么 `NLCL.Abstractions` 用 `netstandard2.0`，其他用 `net48`？
-- `NLCL.Core` 引用 `NLCL.Core.Pcl` 会怎样？为什么这是「好事」？
-- `NLCL.Core` 为什么可以依赖 `third_party/MeloongCore`，却不可以依赖 `NLCL.Core.Pcl`？
+- 为什么 `NLMCL.Abstractions` 用 `netstandard2.0`，其他用 `net48`？
+- `NLMCL.Core` 引用 `NLMCL.Core.Pcl` 会怎样？为什么这是「好事」？
+- `NLMCL.Core` 为什么可以依赖 `third_party/MeloongCore`，却不可以依赖 `NLMCL.Core.Pcl`？
 - 如果明天要把 PCL 换成 `CmlLib.Core`，要改哪几个项目？哪一层一行都不用动？
 
 **这一天的价值**：从全局开始，不从细节开始。画不出图就去读 U1，别硬编。

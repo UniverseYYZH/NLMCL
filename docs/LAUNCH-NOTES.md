@@ -65,7 +65,7 @@ Overlay is removed!          ← 主菜单已显示
 
 | 变量 | 作用 |
 |---|---|
-| NLCL_TEST_MC_DIR | 真实 .minecraft 路径 |
-| NLCL_TEST_VERSION | 版本目录名 |
+| NLMCL_TEST_MC_DIR | 真实 .minecraft 路径 |
+| NLMCL_TEST_VERSION | 版本目录名 |
 
 覆盖：真实目录扫描、版本 Java 要求解析、真实启动命令行构建、端到端启动到进程存活。
