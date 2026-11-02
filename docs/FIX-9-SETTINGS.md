@@ -49,6 +49,7 @@
 - **主题新增「跟随系统」**：读 `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize\AppsUseLightTheme`（0=深色），
   并监听 `SystemEvents.UserPreferenceChanged`——用户在 Windows 设置里切浅色/深色时启动器自动跟随，无需重启
 - Slider 也做了主题化模板（细轨道 + 圆点），避免深色下露出系统浅色控件
+- **拖动抖动修复**：缩放会改变控件尺寸，若每次 ValueChanged 都重排，滑块自身跟着缩放、鼠标下位置变化，形成来回弹。改为 250ms 防抖——拖动中只更新数字，停手后才真正缩放并保存
 ## 已知限制
 
 - 「下载线程 / 新实例默认内存」两个设置**字段已留、界面暂未放**：
