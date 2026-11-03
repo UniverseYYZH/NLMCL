@@ -53,6 +53,15 @@ GET {apiRoot}/sessionserver/session/minecraft/profile/{uuid去横线}
 
 - 只做预览/保存，不做上传（需要目标站的账号令牌与 API）
 - 不渲染 3D 模型
+- 离线账号没有服务器皮肤，可用「打开本地皮肤」导入 PNG（校验魔数，副本存进皮肤目录）
+
+## 本地皮肤
+
+离线账号 / 想检查皮肤文件时用「打开本地皮肤」：
+
+1. 校验 PNG 头（`89 50 4E 47 0D 0A 1A 0A`），防止 jpg 改名混入
+2. 复制成 `<玩家名>-local-<时间戳>.png` 存到 `%APPDATA%\\NLMCL\\skins`
+3. 用副本路径预览（文件名唯一，绕开 WPF 图片缓存）
 - 微软账号路径已实现，但真实调用需要有效 access token（当前微软登录缺 client id，见 FIX-6）
 
 ## 回归测试
