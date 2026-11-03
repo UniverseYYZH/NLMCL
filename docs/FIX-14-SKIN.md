@@ -78,6 +78,9 @@ GET {apiRoot}/sessionserver/session/minecraft/profile/{uuid去横线}
 
 页面支持**拖动旋转**（`MouseMove` 调 `RotateBy`）以及「左转 / 右转 / 复位」。
 
+**轻微自动旋转**：`SkinPage` 用 `DispatcherTimer` 每 125ms 转 0.8°（约 6°/秒），
+拖动时暂停、松手继续；「自动旋转」按钮可关。渲染放到线程池（`Task.Run`），避免卡 UI。
+
 ## 侧栏头像
 
 账号卡片里的 "?" 换成**头部正面 + 帽子层**（`SkinAvatarRenderer`，8× 放大，圆形裁剪）。
