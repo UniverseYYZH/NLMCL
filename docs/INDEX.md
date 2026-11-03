@@ -37,6 +37,7 @@
 | [FIX-14-SKIN.md](FIX-14-SKIN.md) | 皮肤：认证服务器 profile 解析、textures 解码、预览与保存 |
 | [FIX-15-LAN.md](FIX-15-LAN.md) | 局域网扫描：组播广播解析、SLP、房间列表 |
 | [FIX-16-SERVERS.md](FIX-16-SERVERS.md) | 常用服务器快捷入口（方块宁理三线路） |
+| [FIX-17-MODS.md](FIX-17-MODS.md) | Mod 管理：启用/禁用、删除、Modrinth 更新检查 |
 
 ## 模块设计笔记
 
