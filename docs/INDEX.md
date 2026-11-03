@@ -39,6 +39,7 @@
 | [FIX-16-SERVERS.md](FIX-16-SERVERS.md) | 常用服务器快捷入口（方块宁理三线路） |
 | [FIX-17-MODS.md](FIX-17-MODS.md) | Mod 管理：启用/禁用、删除、Modrinth 更新检查 |
 | [FIX-18-REPAIR.md](FIX-18-REPAIR.md) | 版本修复：缺客户端 JAR/库时从镜像补齐 |
+| [FIX-19-CRASH.md](FIX-19-CRASH.md) | 崩溃分析：特征匹配、可疑模组、可操作建议 |
 
 ## 模块设计笔记
 
@@ -59,6 +60,6 @@
 
 ## 当前状态速览
 
-- 测试：330 个（xunit 控制台 runner），全绿
+- 测试：335 个（xunit 控制台 runner），全绿
 - 已完成：启动/控制台、安装（原版/Fabric/Forge/NeoForge）、Java 运行时、镜像、账号（离线/外置）、联机直连、局域网扫描、快照、在线资源、整合包、皮肤、设置/主题/缩放、单文件发布
 - 未完成：二维码分享、CurseForge、字节级下载进度、CI 推送
