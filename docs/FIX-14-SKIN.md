@@ -65,6 +65,24 @@ GET {apiRoot}/sessionserver/session/minecraft/profile/{uuid去横线}
 
 ![纸娃娃预览](ui-skin-preview.png)
 
+## 3D 预览
+
+`SkinRender3D` 是**软件光栅化**（不是 WPF Viewport3D）：
+
+- 6 个盒子（头 8³、身体 8×12×4、手臂、腿）按皮肤 UV 贴图
+- 透视投影 + 画家算法 + 每像素 alpha 混合（衣物第二层是半透明的，WPF 3D 排序会穿帮）
+- 2× 超采样后双线性缩小，保持像素感又不锯齿
+- 支持 64×64（含纤细手臂宽 3）与 64×32（左肢 UV 镜像）
+
+![3D 预览](ui-skin-3d.png)
+
+页面支持**拖动旋转**（`MouseMove` 调 `RotateBy`）以及「左转 / 右转 / 复位」。
+
+## 侧栏头像
+
+账号卡片里的 "?" 换成**头部正面 + 帽子层**（`SkinAvatarRenderer`，8× 放大，圆形裁剪）。
+账号切换时 `MainViewModel.OnAccountChanged` 异步拉取；拿不到就继续显示 "?"。
+
 ## 已知限制
 
 - 只做预览/保存，不做上传（需要目标站的账号令牌与 API）
