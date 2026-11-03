@@ -1,0 +1,64 @@
+# 修复记录 14：皮肤（预览与保存）
+
+> 日期：2026-11-03
+> 范围：账号皮肤读取、预览、保存到本地。
+> 结论：测试 283 → 288，全绿。
+
+## 先厘清能力边界
+
+**启动器改不了皮肤。** 皮肤属于账号，由认证服务器（外置登录的皮肤站 / Mojang）下发，
+游戏客户端通过 authlib-injector 或正版会话拿到。启动器能做的是：
+
+1. 向账号所属服务器要 profile，解析出皮肤 PNG 直链
+2. 预览
+3. 保存到本地
+
+所谓"上传皮肤"必须走目标皮肤站自己的 API（需要该站账号的令牌），不在本模块范围内。
+
+## 数据链路
+
+外置登录（MUA 联合认证 / Blessing Skin 等）：
+
+```
+GET {apiRoot}/sessionserver/session/minecraft/profile/{uuid去横线}
+→ { "name": "...", "properties": [ { "name": "textures", "value": "<base64>" } ] }
+→ base64 解开：{ "textures": { "SKIN": { "url": "...", "metadata": { "model": "slim" } } } }
+```
+
+微软账号：`GET https://api.minecraftservices.com/minecraft/profile`（Bearer），结构相同。
+离线账号：没有服务器下发皮肤，直接返回 null。
+
+## 实现
+
+| 组件 | 职责 |
+|---|---|
+| `ISkinService` | `GetAsync(account)` / `SaveAsync(skin)` / `SavePreviewAsync(url, path)` |
+| `SkinService` | 拼 URL、解析 profile 与 textures、模型（`default` / `slim`） |
+| `SkinViewModel` | 账号变化时刷新；下载预览图；保存 |
+| `SkinPage` | 预览图（256×256，最近邻放大）、模型文案、刷新/保存按钮、状态栏 |
+
+细节：
+
+- 预览图写到临时目录，每次用**新文件名**（`nlmcl-skin-<ticks>.png`）——WPF 的 `Image` 对同一路径不刷新缓存
+- 保存落到 `%APPDATA%\NLMCL\skins\<玩家名>-<时间戳>.png`
+- 预览显示的是**皮肤展开图**（64×64 贴图），不是 3D 模型；
+  3D 渲染需要额外的 UV 映射与骨骼，属于独立工作量，先不做
+
+## 导航
+
+侧栏「工具」组新增「皮肤」页（`ShellSection.Skin`），进入时用当前账号刷新。
+主窗口测试里的分组数量随之从 2 → 3。
+
+## 已知限制
+
+- 只做预览/保存，不做上传（需要目标站的账号令牌与 API）
+- 不渲染 3D 模型
+- 微软账号路径已实现，但真实调用需要有效 access token（当前微软登录缺 client id，见 FIX-6）
+
+## 回归测试
+
+- `SkinTests.Parses_textures_property` / `Missing_model_defaults_to_classic`
+- `SkinTests.Invalid_base64_yields_empty_skin`
+- `SkinTests.Parses_profile_with_textures_property` / `Profile_without_textures_has_no_skin`
+- `SkinTests.Offline_account_has_no_server_skin`
+- `SkinTests.Without_account_the_page_says_so`

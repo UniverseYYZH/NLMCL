@@ -34,6 +34,7 @@
 | [FIX-11-RESOURCES.md](FIX-11-RESOURCES.md) | 在线资源搜索（Modrinth）、中文翻译兜底、已安装标记 |
 | [FIX-12-LOADERS.md](FIX-12-LOADERS.md) | Forge/NeoForge：安装器流程、`--mirror` 的坑、预置库 |
 | [FIX-13-MODPACK.md](FIX-13-MODPACK.md) | 整合包 `.mrpack`：加载器选择、实例 JSON、下载器替换 |
+| [FIX-14-SKIN.md](FIX-14-SKIN.md) | 皮肤：认证服务器 profile 解析、textures 解码、预览与保存 |
 
 ## 模块设计笔记
 
@@ -54,6 +55,6 @@
 
 ## 当前状态速览
 
-- 测试：281 个（xunit 控制台 runner），全绿
-- 已完成：启动/控制台、安装（原版/Fabric/Forge/NeoForge）、Java 运行时、镜像、账号（离线/外置）、联机直连、快照、在线资源、整合包、设置/主题/缩放、单文件发布
-- 未完成：皮肤、联机扫描（SLP/二维码）、CurseForge、字节级下载进度、CI 推送
+- 测试：288 个（xunit 控制台 runner），全绿
+- 已完成：启动/控制台、安装（原版/Fabric/Forge/NeoForge）、Java 运行时、镜像、账号（离线/外置）、联机直连、快照、在线资源、整合包、皮肤、设置/主题/缩放、单文件发布
+- 未完成：联机扫描（SLP/二维码）、CurseForge、字节级下载进度、CI 推送
