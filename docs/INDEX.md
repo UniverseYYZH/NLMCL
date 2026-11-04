@@ -47,6 +47,7 @@
 | [FIX-24-MULTI-ACCOUNT.md](FIX-24-MULTI-ACCOUNT.md) | 多账号：保存/切换/移除，兼容旧单账号文件 |
 | [FIX-25-WINDOW-SETTINGS.md](FIX-25-WINDOW-SETTINGS.md) | 实例窗口设置：分辨率、全屏，接入启动参数 |
 | [FIX-26-CI.md](FIX-26-CI.md) | 私有仓库推送与 CI 首跑（JLW 缺失修复） |
+| [ROADMAP-ONLINE.md](ROADMAP-ONLINE.md) | 团队补充需求：服务器 mod 同步 / 联机中转 / 大厅 |
 
 ## 模块设计笔记
 
