@@ -50,7 +50,10 @@ Namespace Global.NLMCL.Core.Pcl.Vb
             Optional ClientId As String = Nothing,
             Optional Xuid As String = Nothing,
             Optional RamMb As Integer = 0,
-            Optional ExtraJvmArgs As String = Nothing) As String
+            Optional ExtraJvmArgs As String = Nothing,
+            Optional WindowWidth As Integer = 0,
+            Optional WindowHeight As Integer = 0,
+            Optional Fullscreen As Boolean = False) As String
 
             If Instance Is Nothing Then Throw New ArgumentNullException(NameOf(Instance))
 
@@ -78,6 +81,24 @@ Namespace Global.NLMCL.Core.Pcl.Vb
             ' 额外 JVM 参数（外置登录的 -javaagent:authlib-injector.jar=apiRoot）。
             ' PCL 的参数管线从 Settings 的 VersionAdvanceJvm 读这一项，所以临时写入、
             ' 构建完立刻还原，不污染用户/实例自己的设置。
+
+            ' 窗口大小 / 全屏：PCL 的参数管线不读 Options，而是读这三个 Settings，
+            ' 且默认值（未设置时 Get(Integer)=0）会让游戏**全屏 854x480** 启动。
+            ' 所以启动前临时写入实例级设置，构建完立刻还原。
+            Dim previousWindowType = Settings.Get(Of Integer)("LaunchArgumentWindowType", Instance:=Instance)
+            Dim previousWindowWidth = Settings.Get(Of Integer)("LaunchArgumentWindowWidth", Instance:=Instance)
+            Dim previousWindowHeight = Settings.Get(Of Integer)("LaunchArgumentWindowHeight", Instance:=Instance)
+
+            If Fullscreen Then
+                Settings.Set("LaunchArgumentWindowType", 0, Instance:=Instance)
+            ElseIf WindowWidth > 0 AndAlso WindowHeight > 0 Then
+                Settings.Set("LaunchArgumentWindowType", 3, Instance:=Instance)
+                Settings.Set("LaunchArgumentWindowWidth", WindowWidth, Instance:=Instance)
+                Settings.Set("LaunchArgumentWindowHeight", WindowHeight, Instance:=Instance)
+            Else
+                ' 没指定尺寸也不全屏：用窗口模式（类型 1），避免落到"0 = 全屏"的默认值
+                Settings.Set("LaunchArgumentWindowType", 1, Instance:=Instance)
+            End If
             Dim previousJvmArgs As String = Nothing
             If Not String.IsNullOrWhiteSpace(ExtraJvmArgs) Then
                 previousJvmArgs = Settings.Get(Of String)("VersionAdvanceJvm", Instance:=Instance)
@@ -327,7 +348,10 @@ Namespace Global.NLMCL.Core.Pcl.Vb
                         ServerIp:=Request.ServerAddress,
                         RamMb:=Request.MaximumMemoryMb,
                         ExtraJvmArgs:=Request.ExtraJvmArguments,
-                        ExtraGameArgs:=Request.ExtraGameArguments)
+                        ExtraGameArgs:=Request.ExtraGameArguments,
+                        WindowWidth:=Request.WindowWidth,
+                        WindowHeight:=Request.WindowHeight,
+                        Fullscreen:=Request.Fullscreen)
                 End Function)
 
             ' 工作目录必须是**版本目录**（PCL 的 PathIndie），不是 .minecraft 根：
