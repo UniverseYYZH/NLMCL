@@ -89,6 +89,12 @@ Namespace Global.NLMCL.Core.Pcl.Vb
             Dim previousWindowWidth = Settings.Get(Of Integer)("LaunchArgumentWindowWidth")
             Dim previousWindowHeight = Settings.Get(Of Integer)("LaunchArgumentWindowHeight")
 
+            ' JLW（-jar JavaWrapper.jar）用于修复非 GBK 编码下的参数乱码，但那个 jar 是
+            ' PCL 仓库里的二进制资源，本项目没有 vendor 它：一旦 IsGBKEncoding 为 False
+            ' （英文/UTF-8 系统、CI）就会去取嵌入资源并抛 FileNotFoundException。
+            ' 必须在**所有窗口分支之前**设置，否则设置宽高/全屏时会漏掉（CI 已因此失败过一次）。
+            Settings.Set("LaunchAdvanceDisableJLW", True)
+
             If Fullscreen Then
                 Settings.Set("LaunchArgumentWindowType", 0)
             ElseIf WindowWidth > 0 AndAlso WindowHeight > 0 Then
@@ -98,12 +104,6 @@ Namespace Global.NLMCL.Core.Pcl.Vb
             Else
                 ' 没指定尺寸也不全屏：用窗口模式（类型 1），避免落到"0 = 全屏"的默认值
                 Settings.Set("LaunchArgumentWindowType", 1)
-
-            ' JLW（-jar JavaWrapper.jar）用于修复非 GBK 编码下的参数乱码，但那个 jar 是
-            ' PCL 仓库里的二进制资源，本项目没有 vendor 它：一旦 IsGBKEncoding 为 False
-            ' （英文/UTF-8 系统、CI）就会去取嵌入资源并抛 FileNotFoundException。
-            ' 中文 Windows 本身是 GBK，本来也不会启用 JLW，因此这里统一关闭。
-            Settings.Set("LaunchAdvanceDisableJLW", True)
 
             End If
             Dim previousJvmArgs As String = Nothing

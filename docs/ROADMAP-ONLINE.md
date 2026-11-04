@@ -1,7 +1,7 @@
 # 团队补充需求（修订版）：AutoModpack 对接 / 下载能力 / 联机
 
 > 日期：2026-11-04（修订：团队说明服务器已在用 AutoModpack，联机优先级下调）
-> 状态：设计稿，待排期
+> 状态：P0（服务器档案 / 进大厅 / 进模组服）已落地并真机验证，见 docs/STATUS.md
 > 关联：`docs/FIX-13-MODPACK.md`、`docs/FIX-15-LAN.md`、`docs/FIX-11-RESOURCES.md`
 
 ---
