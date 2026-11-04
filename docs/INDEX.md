@@ -41,6 +41,7 @@
 | [FIX-18-REPAIR.md](FIX-18-REPAIR.md) | 版本修复：缺客户端 JAR/库时从镜像补齐 |
 | [FIX-19-CRASH.md](FIX-19-CRASH.md) | 崩溃分析：特征匹配、可疑模组、可操作建议 |
 | [FIX-20-CHECKSUM.md](FIX-20-CHECKSUM.md) | 在线资源安装的 SHA1 校验（失败重试一次） |
+| [FIX-21-INSTANCE-MANAGEMENT.md](FIX-21-INSTANCE-MANAGEMENT.md) | 实例重命名 / 复制 / 删除 |
 
 ## 模块设计笔记
 
@@ -61,6 +62,6 @@
 
 ## 当前状态速览
 
-- 测试：338 个（xunit 控制台 runner），全绿
+- 测试：342 个（xunit 控制台 runner），全绿
 - 已完成：启动/控制台、安装（原版/Fabric/Forge/NeoForge）、Java 运行时、镜像、账号（离线/外置）、联机直连、局域网扫描、快照、在线资源、整合包、皮肤、设置/主题/缩放、单文件发布
 - 未完成：二维码分享、CurseForge、字节级下载进度、CI 推送
