@@ -8,7 +8,7 @@
 
 **NLMCL** —— Minecraft Java 版启动器。
 
-- 现状：已从 Python + Flet 重做为 **C# + WPF**；v1.0.0 清单 10 项全部完成（详见第 6 节），测试 373 个。
+- 现状：已从 Python + Flet 重做为 **C# + WPF**；v1.0.0 清单 10 项全部完成（详见第 6 节），测试 384 个。
 - 目标：复用 PCL 的成熟后端，**前端自研**。
 - 旧实现保留在 `legacy/`，是业务逻辑的对照物，迁移完成前不要删除。
 
@@ -39,8 +39,8 @@ Minecraft 领域的能力**一律复用 PCL 的现成实现**，不自己重写�
 
 | 能力 | 为何豁免 | 依据 |
 |---|---|---|
-| **版本安装编排**（从版本 JSON 枚举文件、下载、校验、落盘、解压 natives） | `ModDownload.vb` 与 `ResourceVersion` / `ResourceProject` / UI 同属一个编译单元，切到方法级也会退回 UI；路径 ① 实测不收敛 | `NLMCL/docs/M3-NOTES.md` §8–§9 |
-| **Fabric 安装**（取 meta profile JSON → 落版本 JSON → 下库） | 安装函数在 `Pages\PageDownload\ModDownloadLib.vb`（2072 行 / 16 处窗体引用），且依赖 `ResourceVersion` 与页面上的 `MyListItem`；而 Fabric 的 `profile/json` 本身就是完整版本 JSON，只需三步 | `NLMCL/docs/M4-NOTES.md` §8 |
+| **版本安装编排**（从版本 JSON 枚举文件、下载、校验、落盘、解压 natives） | `ModDownload.vb` 与 `ResourceVersion` / `ResourceProject` / UI 同属一个编译单元，切到方法级也会退回 UI；路径 ① 实测不收敛 | `docs/M3-NOTES.md` §8–§9 |
+| **Fabric 安装**（取 meta profile JSON → 落版本 JSON → 下库） | 安装函数在 `Pages\PageDownload\ModDownloadLib.vb`（2072 行 / 16 处窗体引用），且依赖 `ResourceVersion` 与页面上的 `MyListItem`；而 Fabric 的 `profile/json` 本身就是完整版本 JSON，只需三步 | `docs/M4-NOTES.md` §8 |
 
 **Forge / NeoForge 不在此列**：它们要跑安装器 jar 与 processors，属于真正的构建流程，仍需评估是否切 `ModDownloadLib`。
 
@@ -94,7 +94,7 @@ PCL 是 **VB.NET + WPF + .NET Framework 4.8**，且 `OptionStrict=Off`。机械�
 
 **`ModNet.vb` 自身干净，但它在第 1312 行 `Inherits LoaderBase`，而 `LoaderBase` 定义在 `ModLoader.vb`（9 处窗体引用）。**
 `LoaderBase` 直接读写 `FrmSpeedLeft`（下载速度面板）与 `Settings`（全局单例，定义在 `ModMain.vb`）。
-→ **下载栈不是一个可独立抽取的单元**，实测与三条可选路径见 `NLMCL/docs/M3-NOTES.md`。
+→ **下载栈不是一个可独立抽取的单元**，实测与三条可选路径见 `docs/M3-NOTES.md`。
 
 ### 已有的解耦缝（重要）
 
@@ -102,7 +102,7 @@ PCL 是 **VB.NET + WPF + .NET Framework 4.8**，且 `OptionStrict=Off`。机械�
 - `ModEvent.vb` 是 **XAML 附加属性事件系统**，属前端，**不是**后端事件总线。
 - `ModMain.vb` 是全局状态 + 导航的上帝对象，**接入时不要整块搬进 Core**，按职责拆分。
 
-## 5. 已采纳架构（详见 `NLMCL/docs/ARCHITECTURE.md`）
+## 5. 已采纳架构（详见 `docs/ARCHITECTURE.md`）
 
 **分层单体 + 端口/适配器 + MVVM**，程序集之间依赖只能向下：
 
@@ -127,7 +127,7 @@ NLMCL.App (WPF 视图 + 组合根)        C# / net48
 
 ## 6. 当前进度
 
-> 测试总数 **373**（xunit 控制台 runner），全绿；每次改动后跑一遍。
+> 测试总数 **384**（xunit 控制台 runner），0 失败、**9 个显式跳过**（需真机环境的集成用例，见 `docs/FIX-32`）；每次改���后跑一遍。
 
 | 里程碑 | 内容 | 状态 |
 |---|---|---|
@@ -163,6 +163,7 @@ NLMCL.App (WPF 视图 + 组合根)        C# / net48
 | **M21** | **SRV 解析**（服务器真实端口，诊断不再误判） | ✅ `docs/FIX-27-SRV.md` |
 | **M22** | **服务器档案**（多地址挑优 + 一键进大厅） | ✅ `docs/FIX-28-SERVER-PROFILE.md` |
 | **M23** | **进模组服 + 重启游戏**（自动装 MC/加载器/AutoModpack） | ✅ `docs/FIX-29-MODDED-JOIN.md` |
+| **M24** | **验收反馈修复**（JLW 分支 / 实例匹配 / SRV 防环） | ✅ 本次提交 |
 | M10-A | 单文件发布（Costura.Fody） | ✅ |
 | **M10-B** | CI（GitHub Actions） | ✅ 已推私有仓库并跑通（`docs/FIX-26-CI.md`） |
 | M10-C | 代码签名 | ❌ 待办 |
@@ -200,8 +201,8 @@ NLMCL.App (WPF 视图 + 组合根)        C# / net48
 待决：
 - [ ] 联机扫描的**二维码分享**（需要 QR 编码器，约 300 行或引入依赖）
 - [ ] CurseForge 资源与整合包：需要 API key（PCL 的 key 不能挪用）或第三方镜像
-- [ ] 整合包下载速度（用户暂缓）：候选方案见 `NLMCL/docs/FIX-13-MODPACK.md`
+- [ ] 整合包下载速度（用户暂缓）：候选方案见 `docs/FIX-13-MODPACK.md`
 - [ ] 字节级下载进度：需要给下载端口加进度回调
-- [ ] 在线资源最终 vendor PCL 的 `Modules/Resource`（当前先自研，见 `NLMCL/docs/FIX-11-RESOURCES.md`）
+- [ ] 在线资源最终 vendor PCL 的 `Modules/Resource`（当前先自研，见 `docs/FIX-11-RESOURCES.md`）
 - [x] 仓库上传策略：已推送到私有仓库 `ZackWatts1145/NLMCL-CSharp`（见 `docs/FIX-26-CI.md`）
 - [ ] `legacy/` 的 Python 逻辑何时归档（迁移已完成对照，暂不删除）
