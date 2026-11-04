@@ -46,6 +46,7 @@
 | [FIX-23-FIRST-RUN-WIZARD.md](FIX-23-FIRST-RUN-WIZARD.md) | 首次使用引导：目录 / Java / 登录 |
 | [FIX-24-MULTI-ACCOUNT.md](FIX-24-MULTI-ACCOUNT.md) | 多账号：保存/切换/移除，兼容旧单账号文件 |
 | [FIX-25-WINDOW-SETTINGS.md](FIX-25-WINDOW-SETTINGS.md) | 实例窗口设置：分辨率、全屏，接入启动参数 |
+| [FIX-26-CI.md](FIX-26-CI.md) | 私有仓库推送与 CI 首跑（JLW 缺失修复） |
 
 ## 模块设计笔记
 
