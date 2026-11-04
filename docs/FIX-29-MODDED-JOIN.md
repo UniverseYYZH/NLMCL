@@ -79,3 +79,22 @@
 
 状态栏因此多了一句 `查询 Fabric 加载器版本 …`。
 若它停在这一步，说明 Fabric meta 不通，与服务器无关。
+
+## 第二个坑（当日 18:50）：AutoModpack 装成了 v5.0.0-rc
+
+实测发现 `versions/fabric-loader-0.20.1-1.21.1/mods/` 里放的是
+**automodpack-5.0.0-rc.7.jar**，而服务端跑的是 **4.0.6**。
+
+原因：之前直接取 Modrinth 列表的第一个（= 最新），没有用档案里钉的版本。
+
+后果：v4 与 v5 是两套协议（v4：`modpack.mods.toml` + HTTP；v5：`/head` + `/journal`），
+握手对不上 → 进服了但不同步模组。
+
+修法：
+
+1. 新增 `AutoModpackSelector.Pick(files, wanted)`：
+   - 优先精确匹配档案版本（4.0.6）
+   - 其次同一主版本里最新（4.0.7）
+   - 都没有才取列表第一个
+2. 装好后清理 `mods/automodpack*.jar` 里其它版本，避免两个 jar 同时加载冲突
+3. 新增 3 个单测覆盖上述顺序
