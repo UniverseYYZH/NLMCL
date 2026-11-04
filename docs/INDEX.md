@@ -48,6 +48,7 @@
 | [FIX-25-WINDOW-SETTINGS.md](FIX-25-WINDOW-SETTINGS.md) | 实例窗口设置：分辨率、全屏，接入启动参数 |
 | [FIX-26-CI.md](FIX-26-CI.md) | 私有仓库推送与 CI 首跑（JLW 缺失修复） |
 | [ROADMAP-ONLINE.md](ROADMAP-ONLINE.md) | 团队补充需求：服务器 mod 同步 / 联机中转 / 大厅 |
+| [FIX-27-SRV.md](FIX-27-SRV.md) | SRV 记录解析：服务器真实端口 |
 
 ## 模块设计笔记
 
@@ -68,6 +69,6 @@
 
 ## 当前状态速览
 
-- 测试：356 个（xunit 控制台 runner），全绿
+- 测试：361 个（xunit 控制台 runner），全绿
 - 已完成：启动/控制台、安装（原版/Fabric/Forge/NeoForge）、Java 运行时、镜像、账号（离线/外置）、联机直连、局域网扫描、快照、在线资源、整合包、皮肤、设置/主题/缩放、单文件发布
 - 未完成：二维码分享、CurseForge、字节级下载进度、CI 推送
