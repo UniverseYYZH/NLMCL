@@ -85,19 +85,19 @@ Namespace Global.NLMCL.Core.Pcl.Vb
             ' 窗口大小 / 全屏：PCL 的参数管线不读 Options，而是读这三个 Settings，
             ' 且默认值（未设置时 Get(Integer)=0）会让游戏**全屏 854x480** 启动。
             ' 所以启动前临时写入实例级设置，构建完立刻还原。
-            Dim previousWindowType = Settings.Get(Of Integer)("LaunchArgumentWindowType", Instance:=Instance)
-            Dim previousWindowWidth = Settings.Get(Of Integer)("LaunchArgumentWindowWidth", Instance:=Instance)
-            Dim previousWindowHeight = Settings.Get(Of Integer)("LaunchArgumentWindowHeight", Instance:=Instance)
+            Dim previousWindowType = Settings.Get(Of Integer)("LaunchArgumentWindowType")
+            Dim previousWindowWidth = Settings.Get(Of Integer)("LaunchArgumentWindowWidth")
+            Dim previousWindowHeight = Settings.Get(Of Integer)("LaunchArgumentWindowHeight")
 
             If Fullscreen Then
-                Settings.Set("LaunchArgumentWindowType", 0, Instance:=Instance)
+                Settings.Set("LaunchArgumentWindowType", 0)
             ElseIf WindowWidth > 0 AndAlso WindowHeight > 0 Then
-                Settings.Set("LaunchArgumentWindowType", 3, Instance:=Instance)
-                Settings.Set("LaunchArgumentWindowWidth", WindowWidth, Instance:=Instance)
-                Settings.Set("LaunchArgumentWindowHeight", WindowHeight, Instance:=Instance)
+                Settings.Set("LaunchArgumentWindowType", 3)
+                Settings.Set("LaunchArgumentWindowWidth", WindowWidth)
+                Settings.Set("LaunchArgumentWindowHeight", WindowHeight)
             Else
                 ' 没指定尺寸也不全屏：用窗口模式（类型 1），避免落到"0 = 全屏"的默认值
-                Settings.Set("LaunchArgumentWindowType", 1, Instance:=Instance)
+                Settings.Set("LaunchArgumentWindowType", 1)
             End If
             Dim previousJvmArgs As String = Nothing
             If Not String.IsNullOrWhiteSpace(ExtraJvmArgs) Then
@@ -111,6 +111,11 @@ Namespace Global.NLMCL.Core.Pcl.Vb
             Finally
                 If Not String.IsNullOrWhiteSpace(ExtraJvmArgs) Then
                     Settings.Set("VersionAdvanceJvm", If(previousJvmArgs, String.Empty), Instance:=Instance)
+
+                ' 还原窗口设置（和 JVM 参数一样：只影响这一次启动）
+                Settings.Set("LaunchArgumentWindowType", previousWindowType)
+                Settings.Set("LaunchArgumentWindowWidth", previousWindowWidth)
+                Settings.Set("LaunchArgumentWindowHeight", previousWindowHeight)
                 End If
             End Try
 
