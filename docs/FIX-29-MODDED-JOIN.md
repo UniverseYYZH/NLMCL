@@ -62,3 +62,20 @@
 2. 状态栏依次出现：挑选入口 → 安装进度 → 查询 AutoModpack → 下载 → 启动
 3. 首次进服会在游戏内同步约 1.5 GB 模组（AutoModpack 的画面）
 4. 同步完成后点「重启游戏」，应重新进服并直接落到大厅/宝可梦服
+
+## 踩坑记录（当日 18:41，已修）
+
+第一次实测报错：
+
+```
+进模组服失败：安装 Fabric 必须指定加载器版本。参数名: request
+```
+
+原因：`InstallRequest.LoaderVersion` 传了 `null`，以为安装器会自己挑推荐版本——
+实际实现是**必须显式给出**。
+
+修法：安装前用 `IFabricLoaderCatalog.GetLoaderVersionsAsync(<MC 版本>)` 取推荐版本，
+写回档案（下次不再查）并传给 `InstallRequest`。
+
+状态栏因此多了一句 `查询 Fabric 加载器版本 …`。
+若它停在这一步，说明 Fabric meta 不通，与服务器无关。
