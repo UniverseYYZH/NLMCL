@@ -51,6 +51,7 @@
 | [FIX-27-SRV.md](FIX-27-SRV.md) | SRV 记录解析：服务器真实端口 |
 | [FIX-28-SERVER-PROFILE.md](FIX-28-SERVER-PROFILE.md) | 服务器档案：多地址挑优 + 一键进大厅 |
 | [FIX-29-MODDED-JOIN.md](FIX-29-MODDED-JOIN.md) | 进模组服（自动装 MC/Fabric/AutoModpack）+ 重启游戏 |
+| [FIX-31-POKEMON-MEASURE.md](FIX-31-POKEMON-MEASURE.md) | 宝可梦服实测数据与卡顿修复 |
 
 ## 模块设计笔记
 
