@@ -24,7 +24,11 @@ If Settings.Get(Of Integer)("LaunchArgumentWindowType") = 0 Then Args.Add("--ful
 ## 修正后的做法
 
 `PclGameLauncher.BuildCommand` 新增 `WindowWidth / WindowHeight / Fullscreen` 参数，
-启动前**临时写入实例级 PCL 设置**，构建完立刻还原：
+启动前**临时写入 PCL 设置**，构建完立刻还原。
+
+> 第二次踩坑：第一版用 `Settings.Set(..., Instance:=Instance)` 写**实例级**，
+> 但管线读取 `Settings.Get(Of Integer)("LaunchArgumentWindowType")` **不带 Instance**（全局）。
+> 两个作用域分开存，写了等于没写。现在统一改成全局读写再还原。
 
 | 我们的设置 | 写入 |
 |---|---|
