@@ -326,7 +326,8 @@ Namespace Global.NLMCL.Core.Pcl.Vb
                         AccessToken:=If(Request.AccessToken, "0"),
                         ServerIp:=Request.ServerAddress,
                         RamMb:=Request.MaximumMemoryMb,
-                        ExtraJvmArgs:=Request.ExtraJvmArguments)
+                        ExtraJvmArgs:=Request.ExtraJvmArguments,
+                        ExtraGameArgs:=Request.ExtraGameArguments)
                 End Function)
 
             ' 工作目录必须是**版本目录**（PCL 的 PathIndie），不是 .minecraft 根：
