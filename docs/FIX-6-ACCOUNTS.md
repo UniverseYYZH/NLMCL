@@ -4,6 +4,7 @@
 > 范围：微软 OAuth 流程的 4xx 处理、DPAPI 失效时的身份降级。
 > 结论：编译 0 警告 0 错误；测试 180 → 184，全绿。
 > 真机登录验证需要 Azure 应用的 client id（见文末）。
+> **2026-11-05 更新：内置公共 client id 后已真机验证通过（设备码 → XBL → XSTS → Minecraft → 头像/名字均正确）。**
 
 ## 修了什么
 
@@ -63,3 +64,50 @@ setx NLMCL_MS_CLIENT_ID "<你的 client id>"
 
 - 没有内置 client id，首次使用必须配置（可以后续做成设置项 + 引导）
 - 令牌过期后的静默续期沿用旧逻辑，失败时保留账号（不会把人踢出去）
+## 2026-11-05：内置公共 client id，打通真机验证
+
+### 背景
+
+之前"微软真机验证需 client id"一直挂着没做，因为代码要求：
+配置里 / 环境变量里必须有 `NLMCL_MS_CLIENT_ID`，否则点登录直接报
+「缺少微软应用 ID」。
+
+### 旧版怎么解决的
+
+翻 `legacy/microsoft_auth.py` 发现作者的做法是**内置一个公共 id**：
+
+```python
+# mcauth3 内置的公共 device-code 客户端 ID，专用于公开的设备码登录场景。
+PUBLIC_DEVICE_CLIENT_ID = "4a07b708-b86d-4365-a55f-f4f23ecb85ab"
+MICROSOFT_CLIENT_ID = os.environ.get("NLCL_MS_CLIENT_ID", PUBLIC_DEVICE_CLIENT_ID)
+```
+
+### 采纳（方案 C：内置 + 允许覆盖）
+
+`MicrosoftAuthenticator.DefaultClientId` 内置同一个 id，解析顺序：
+
+```
+设置页/登录弹层填的  >  环境变量 NLMCL_MS_CLIENT_ID  >  内置公共 id
+```
+
+### 风险（必须记住）
+
+| 风险 | 影响 |
+|---|---|
+| 该应用被吊销 | 新登录失败，且**已登录账号的 refresh token 也失效**（要重新登录） |
+| 共享限流 | 多人同时登录时可能被要求降速 |
+| 授权页显示别人的应用名 | 观感不佳 |
+
+**缓解**：随时可以用设置页或环境变量换成团队自己注册的应用。
+
+### 顺带改进的设备码体验
+
+- 「复制」按钮（一键把设备码放进剪贴板）
+- 「有效约 N 分钟 · 浏览器输入后这里会自动继续」
+- 登录结束清空提示，不留残影
+
+### 验证结果
+
+- 设备码生成 → 浏览器授权 → 自动完成登录 ✅
+- 头像与名字正确写入 `%APPDATA%\NLMCL\accounts.json`（DPAPI 加密）✅
+- 测试 424 → 427（新增 3 条：内置 id 合法 / 传 id 即已配置 / 不传明确未配置）
