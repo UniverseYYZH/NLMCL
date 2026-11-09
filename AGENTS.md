@@ -8,7 +8,7 @@
 
 **NLMCL** —— Minecraft Java 版启动器。
 
-- 现状：已从 Python + Flet 重做为 **C# + WPF**；v1.0.0 清单 10 项全部完成（详见第 6 节），测试 463 个。**交接说明见 `docs/HANDOVER.md`**。
+- 现状：已从 Python + Flet 重做为 **C# + WPF**；v1.0.0 清单 10 项全部完成（详见第 6 节），测试 552 个。**交接说明见 `docs/HANDOVER.md`**。
 - 目标：复用 PCL 的成熟后端，**前端自研**。
 - 旧实现保留在 `legacy/`，是业务逻辑的对照物，迁移完成前不要删除。
 
@@ -127,7 +127,7 @@ NLMCL.App (WPF 视图 + 组合根)        C# / net48
 
 ## 6. 当前进度
 
-> 测试总数 **463**（xunit 控制台 runner），0 失败、**9 个显式跳过**（需真机环境的集成用例，见 `docs/FIX-32`）；每次改���后跑一遍。
+> 测试总数 **552**（xunit 控制台 runner），0 失败、**9 个显式跳过**（需真机环境的集成用例，见 `docs/FIX-32`）；每次改���后跑一遍。
 
 | 里程碑 | 内容 | 状态 |
 |---|---|---|
@@ -142,9 +142,9 @@ NLMCL.App (WPF 视图 + 组合根)        C# / net48
 | **M5-E** | **外置登录**（MUA 联合认证 / authlib-injector / Yggdrasil） | ✅ `docs/FIX-7-EXTERNAL.md` |
 | M6-A | 实例设置（内存 / Java / 额外参数） | ✅ |
 | M6-B1 | 联机直连 + 常用服务器快捷入口（方块宁理三线路） | ✅ `docs/MULTIPLAYER.md`、`docs/FIX-16-SERVERS.md` |
-| **M6-B2** | 联机扫描 + Server List Ping（二维码未做） | ✅ `docs/FIX-15-LAN.md` |
+| **M6-B2** | 联机扫描 + Server List Ping + 二维码分享 | ✅ `docs/FIX-15-LAN.md`、`docs/FIX-86-LAN-QR.md` |
 | **M6-C1** | 实例快照（saves / config / options.txt） | ✅ `docs/FIX-8-SNAPSHOT.md` |
-| **M6-C2** | 整合包导入 `.mrpack` | ✅ `docs/FIX-13-MODPACK.md` |
+| **M6-C2** | 整合包导入（Modrinth `.mrpack` + CurseForge `.zip`） | ✅ `docs/FIX-13-MODPACK.md`、`docs/FIX-88-CURSEFORGE-MODPACK.md` |
 | **M6-C3** | 皮肤（3D 预览 + 拖动旋转 + 侧栏账号头像 + 离线本地 PNG） | ✅ `docs/FIX-14-SKIN.md` |
 | **M6-C4** | 主题与缩放 | ✅ 浅色/深色/跟随系统 + 双档缩放 `docs/FIX-9-SETTINGS.md` |
 | **M7+** | 下载页：加载器版本列表、已安装标记、并发下载 | ✅ `docs/FIX-10-DOWNLOAD.md` |
@@ -170,9 +170,9 @@ NLMCL.App (WPF 视图 + 组合根)        C# / net48
 
 > 对照上游 v1.0.0 的功能清单（10 项），**10 项全部完成**：扫描启动、原版+Fabric+Forge+NeoForge、
 > Java 运行时、账号（离线/微软/外置）、联机直连、快照、主题与缩放、皮肤、联机扫描
-> （外加清单外的在线资源、整合包）。联机扫描的二维码分享尚未实现。
+> （外加清单外的在线资源、整合包、局域网二维码分享）。
 >
-> 已知待办（非清单内）：CurseForge（需 API key / 镜像）、整合包下载速度、字节级下载进度、
+> 已知待办（非清单内）：整合包下载速度、
 > 在线资源最终应 vendor PCL 的 `Modules/Resource`（见 `docs/FIX-11-RESOURCES.md`）。
 
 
@@ -199,10 +199,10 @@ NLMCL.App (WPF 视图 + 组合根)        C# / net48
 - [x] MeloongCore 已按 **Apache-2.0** vendor 进 `third_party/`（不再用垫片顶替其类型）
 
 待决：
-- [ ] 联机扫描的**二维码分享**（需要 QR 编码器，约 300 行或引入依赖）
-- [ ] CurseForge 资源与整合包：需要 API key（PCL 的 key 不能挪用）或第三方镜像
+- [x] 联机扫描的**二维码分享**（已用 QRCoder 接入）
+- [x] CurseForge 整合包导入：资源搜索 / 单文件安装 / `.zip` 整合包导入已接入（mcim + cfwidget）
 - [ ] 整合包下载速度（用户暂缓）：候选方案见 `docs/FIX-13-MODPACK.md`
-- [ ] 字节级下载进度：需要给下载端口加进度回调
-- [ ] 在线资源最终 vendor PCL 的 `Modules/Resource`（当前先自研，见 `docs/FIX-11-RESOURCES.md`）
+- [x] 字节进度接入：PCL `LoaderDownload` + 资源/整合包已显示 MB/MB（`docs/FIX-89`）
+- [x] CurseForge 更新检查：fingerprint + mcim exactMatches（`docs/FIX-90-CURSEFORGE-UPDATE.md`）
 - [x] 仓库上传策略：已推送到私有仓库 `ZackWatts1145/NLMCL-CSharp`（见 `docs/FIX-26-CI.md`）
 - [ ] `legacy/` 的 Python 逻辑何时归档（迁移已完成对照，暂不删除）

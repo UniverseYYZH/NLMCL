@@ -10,4 +10,10 @@ Public NotInheritable Class PclDownloadTuning
         Settings.Set("ToolDownloadThread", Math.Max(1, Math.Min(32, threads)))
     End Sub
 
+    Public Sub ApplySpeedLimit(megabytesPerSecond As Integer) Implements NLMCL.Abstractions.IDownloadTuning.ApplySpeedLimit
+        Dim setting = NLMCL.Abstractions.DownloadSpeedLimits.ToPclSetting(megabytesPerSecond)
+        Settings.Set("ToolDownloadSpeed", setting)
+        ModNet.UpdateNetTaskSpeedLimitHigh(setting)
+    End Sub
+
 End Class

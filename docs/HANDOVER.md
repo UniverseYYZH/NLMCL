@@ -1,7 +1,9 @@
 # 交接文档（Handover）
 
 > 写给接手的人：这份文档说明**项目现在到哪一步、怎么跑、还剩什么、哪些坑别踩**。
-> 最后更新：2026-11-06（提交 `2dd3350`）
+> 最后更新：2026-11-08（HEAD `3b0931f`；本地补充 `FIX-35` / `FIX-36` / `FIX-37` / `FIX-38` / `FIX-39` / `FIX-40` / `FIX-41` / `FIX-42` / `FIX-43` / `FIX-44` / `FIX-45` / `FIX-46` / `FIX-47` / `FIX-48` / `FIX-49` / `FIX-50` / `FIX-51` / `FIX-52` / `FIX-53` / `FIX-54` / `FIX-55` / `FIX-56` / `FIX-57` / `FIX-58` / `FIX-59` / `FIX-60` / `FIX-61` / `FIX-62` / `FIX-63` / `FIX-64` / `FIX-65` / `FIX-66` / `FIX-67` / `FIX-68` / `FIX-69` / `FIX-70` / `FIX-71` / `FIX-72` / `FIX-73` / `FIX-74` / `FIX-75` / `FIX-76` / `FIX-77` / `FIX-78` / `FIX-79` / `FIX-80` / `FIX-81` / `FIX-82` / `FIX-83` / `FIX-84` / `FIX-85` / `FIX-86` / `FIX-87` / `FIX-88` / `FIX-89` / `FIX-90` / `FIX-91` / `FIX-92` / `FIX-93` / `FIX-94` / `FIX-95` / `FIX-96` / `FIX-97`）
+
+> 续接先读：[PROJECT-MEMORY.md](PROJECT-MEMORY.md)
 
 ---
 
@@ -9,7 +11,7 @@
 
 NLMCL 是 Minecraft Java 版启动器，已从上游的 Python/Flet 版**重写为 C#/WPF**，功能覆盖上游 v1.0.0 清单 10 项
 （扫描启动、原版+Fabric+Forge+NeoForge、Java 运行时、账号、联机、快照、主题缩放、皮肤、联机扫描），
-并额外做了在线资源、整合包、Mod 管理、崩溃分析、多开等。**测试 463 个全绿（9 跳过）**。
+并额外做了在线资源、整合包、Mod 管理、崩溃分析、多开等。**测试 552 个全绿（9 跳过）**。
 
 仓库：`https://github.com/ZackWatts1145/NLMCL-CSharp`（**私有**）
 
@@ -72,7 +74,7 @@ NLMCL.App (WPF 视图 + 组合根)
 | `a17ae65` | Mod 前置依赖检查（解析 `fabric.mod.json` 的 `depends`，缺的标红） |
 | `0259863` | 下载中途可取消（版本安装 / 加载器 / 资源 / mod） |
 | `b960661` | **Mod 目录改为问 PCL 的版本隔离结果**（`McInstance.PathIndie`），与启动一致 |
-| `8e12526` | 修"退出登录后无法切换账号" |
+| `8e12540` | 修"退出登录后无法切换账号" |
 | `fa5674f` | 设置页分区重置（外观 / 下载 / 启动 / 全部） |
 | `71c73bd` | **Java 管理**：探测列表 + 默认 Java + 启动优先级 |
 | `9952a26` | 离线账号不再自动匹配同名正版皮肤，改为手动按钮 |
@@ -101,9 +103,9 @@ NLMCL.App (WPF 视图 + 组合根)
 | 默认 JVM 参数 | ✅ |
 | Java 管理 | ✅（本轮完成） |
 | 分区重置 | ✅（本轮完成） |
-| 全局默认游戏参数 | ❌ 未做 |
+| 全局默认游戏参数 | ✅ 本轮完成 |
 
-**P0 已清空**，只差"全局默认游戏参数"这一项。
+**P0 已全部完成**（全局默认游戏参数见 `docs/FIX-35-DEFAULT-GAME-ARGS.md`；联机文案/崩溃关闭/账号头像见 `docs/FIX-39-P0-AVATAR-CRASH.md`）。
 
 ### P1
 
@@ -111,10 +113,67 @@ NLMCL.App (WPF 视图 + 组合根)
 |---|---|
 | 账号令牌安全（DPAPI） | ✅ 早已完成 |
 | 下载限速 | ❌ |
-| 缓存清理 | ❌ |
+| 缓存清理 | ✅ 本轮完成（`docs/FIX-36-CACHE-CLEANUP.md`） |
 | 关闭窗口 / 托盘 | ❌ |
 | 默认页 | ❌ |
-| 设置导入导出 | ❌ |
+| 设置导入导出 | ✅ 本轮完成（`docs/FIX-38-SETTINGS-TRANSFER.md`） |
+| MUA 皮肤库（浏览/下载/装配） | ✅ 本轮完成（`docs/FIX-41-MUA-SKIN-LIBRARY.md`） |
+| 本地版本扫描 / 多目录管理 | ✅ 本轮完成（`docs/FIX-42-MULTI-DIRECTORY.md`） |
+| 版本下载路径选择 | ✅ 本轮完成（`docs/FIX-43-DOWNLOAD-PATH.md`） |
+| 全盘 .minecraft 扫描 / 文件夹选择器 | ✅ 本轮完成（`docs/FIX-44-DISK-SCAN.md`） |
+| 扫描进度 / 终止 / C 盘优先 / 目录下拉 | ✅ 本轮完成（`docs/FIX-45-SCAN-PROGRESS.md`） |
+| 本地版本详情浮层 | ✅ 本轮完成（`docs/FIX-46-VERSION-DETAILS.md`） |
+| 设置页信息架构 / 当前生效摘要 | ✅ 本轮完成（`docs/FIX-47-SETTINGS-IA.md`） |
+| 设置 schemaVersion / 旧版覆盖保护 | ✅ 本轮完成（`docs/FIX-48-SETTINGS-SCHEMA.md`） |
+| 设置页诊断信息（磁盘/Java 来源） | ✅ 本轮完成（`docs/FIX-49-SETTINGS-DIAGNOSTICS.md`） |
+| Java 管理：手动添加自定义 Java | ✅ 本轮完成（`docs/FIX-50-JAVA-CUSTOM.md`） |
+| 下载限速（PCL 编码映射） | ✅ 本轮完成（`docs/FIX-51-DOWNLOAD-SPEED-LIMIT.md`） |
+| 下载重试策略核对与展示 | ✅ 本轮完成（`docs/FIX-52-DOWNLOAD-RETRY.md`） |
+| 默认启动页 / 上次页面 | ✅ 本轮完成（`docs/FIX-53-DEFAULT-PAGE.md`） |
+| 启动前自动快照 | ✅ 本轮完成（`docs/FIX-54-AUTO-SNAPSHOT.md`） |
+| 关闭窗口行为 / 托盘 | ✅ 本轮完成（`docs/FIX-55-CLOSE-BEHAVIOR.md`） |
+| 设置页 SettingsViewModel 边界（第一阶段） | ✅ 本轮完成（`docs/FIX-56-SETTINGS-VIEWMODEL.md`） |
+| 设置状态迁移：下载限速（试点） | ✅ 本轮完成（`docs/FIX-57-SETTINGS-STATE-PILOT.md`） |
+| 设置状态迁移：下载线程 / 镜像 | ✅ 本轮完成（`docs/FIX-58-SETTINGS-STATE-THREADS-MIRROR.md`） |
+| 设置状态迁移：主题 / 缩放 | ✅ 本轮完成（`docs/FIX-59-SETTINGS-STATE-THEME-SCALE.md`） |
+| 设置状态迁移：内存 / 启动参数 | ✅ 本轮完成（`docs/FIX-60-SETTINGS-STATE-MEMORY-ARGS.md`） |
+| 设置状态迁移：启动页 / 自动快照 / 关闭行为 | ✅ 本轮完成（`docs/FIX-61-SETTINGS-STATE-GENERAL.md`） |
+| 设置状态迁移：默认 Java 路径 | ✅ 本轮完成（`docs/FIX-62-SETTINGS-STATE-JAVA-PATH.md`） |
+| 设置状态迁移：Java 列表 / 选择 | ✅ 本轮完成（`docs/FIX-63-SETTINGS-STATE-JAVA-LIST.md`） |
+| 设置命令迁移：Java 探测 / 添加 | ✅ 本轮完成（`docs/FIX-64-SETTINGS-COMMANDS-JAVA.md`） |
+| 设置页服务解耦：日志/Cache/Transfer | ✅ 本轮完成（`docs/FIX-65-SETTINGS-SERVICES.md`） |
+| 设置命令解耦：ISettingsCommandHost | ✅ 本轮完成（`docs/FIX-66-SETTINGS-COMMANDS-HOST.md`） |
+| 设置页完整回归 | ✅ 本轮完成（`docs/FIX-67-SETTINGS-REGRESSION.md`） |
+| 设置页搜索与分区筛选 | ✅ 本轮完成（`docs/FIX-68-SETTINGS-SEARCH.md`） |
+| 设置页搜索收尾（无结果/清除/高亮） | ✅ 本轮完成（`docs/FIX-69-SETTINGS-SEARCH-POLISH.md`） |
+| 设置卡片级搜索 | ✅ 本轮完成（`docs/FIX-70-SETTINGS-CARD-SEARCH.md`） |
+| 设置搜索最终回归 | ✅ 本轮完成（`docs/FIX-71-SETTINGS-SEARCH-REGRESSION.md`） |
+| 设置页最终交付验收 | ✅ 本轮完成（`docs/FIX-72-SETTINGS-FINAL-ACCEPTANCE.md`） |
+| 设置搜索输入防抖 | ✅ 本轮完成（`docs/FIX-73-SETTINGS-SEARCH-DEBOUNCE.md`） |
+| 设置页键盘操作 | ✅ 本轮完成（`docs/FIX-74-SETTINGS-KEYBOARD.md`） |
+| 设置页窄窗口适配 | ✅ 本轮完成（`docs/FIX-75-SETTINGS-NARROW-LAYOUT.md`） |
+| 便携模式 | ✅ 本轮完成（`docs/FIX-76-PORTABLE-MODE.md`） |
+| 减少动效 | ✅ 本轮完成（`docs/FIX-77-REDUCE-MOTION.md`） |
+| schema 7 回归 | ✅ 本轮完成（`docs/FIX-78-SCHEMA7-REGRESSION.md`） |
+| 最终代码审查与交付整理 | ✅ 本轮完成（`docs/FIX-79-FINAL-REVIEW.md`） |
+| 高对比度主题 | ✅ 本轮完成（`docs/FIX-80-HIGH-CONTRAST.md`） |
+| 高对比度一致性修复 | ✅ 本轮完成（`docs/FIX-81-HIGH-CONTRAST-CONSISTENCY.md`） |
+| 字体大小评估 | ✅ 本轮完成（`docs/FIX-82-FONT-SIZE-EVALUATION.md`） |
+| 下载字节进度评估 | ✅ 本轮完成（`docs/FIX-83-DOWNLOAD-BYTE-PROGRESS-EVALUATION.md`） |
+| 最终交付验收 | ✅ 本轮完成（`docs/FIX-84-FINAL-ACCEPTANCE.md`） |
+| CurseForge 接入核查与搜索修复 | ✅ 本轮完成（`docs/FIX-85-CURSEFORGE-AUDIT.md`） |
+| 局域网二维码分享 | ✅ 本轮完成（`docs/FIX-86-LAN-QR.md`） |
+| 局域网扫描多网卡与诊断 | ✅ 本轮完成（`docs/FIX-87-LAN-MULTI-NIC.md`） |
+| CurseForge 整合包导入 | ✅ 本轮完成（`docs/FIX-88-CURSEFORGE-MODPACK.md`） |
+| 下载引擎原型（字节进度） | ✅ 本轮完成（`docs/FIX-89-DOWNLOAD-ENGINE-PROTOTYPE.md`） |
+| CurseForge 更新检查 | ✅ 本轮完成（`docs/FIX-90-CURSEFORGE-UPDATE.md`） |
+| CurseForge 整合包目录修正 | ✅ 本轮完成（`docs/FIX-91-CURSEFORGE-PACK-FOLDERS.md`） |
+| 最终回归验收 | ✅ 本轮完成（`docs/FIX-92-FINAL-REGRESSION.md`） |
+| 下载/更新细节优化 | ✅ 本轮完成（`docs/FIX-93-DOWNLOAD-UPDATE-POLISH.md`） |
+| 二进制官方优先 + 镜像回退 | ✅ 本轮完成（`docs/FIX-94-BINARY-MIRROR-FALLBACK.md`） |
+| Mods 更新检查并发化 | ✅ 本轮完成（`docs/FIX-95-MODS-UPDATE-CONCURRENCY.md`） |
+| 下载诊断日志轮转 | ✅ 本轮完成（`docs/FIX-96-DOWNLOAD-LOG-ROTATION.md`） |
+| 清理未接线 DownloadEngine | ✅ 本轮完成（`docs/FIX-97-REMOVE-DOWNLOAD-ENGINE.md`） |
 | 自动快照 | ❌ |
 
 ### P2
@@ -124,8 +183,9 @@ NLMCL.App (WPF 视图 + 组合根)
 ### 结构债
 
 - `MainViewModel` 约 3200 行，设置相关逻辑仍在里面。
-- `IAppSettingsService` 未抽出，"读—改—写"分散在多处（`SaveAppearanceAsync` 等）。
-- **建议**：再加 2~3 张设置卡之前，先抽 `SettingsViewModel` + `IAppSettingsService`。
+- `IAppSettingsService` 已抽出（`docs/FIX-37-SETTINGS-SERVICE.md`），"读—改—写"已收口。
+- 缓存清理、设置导入导出已各自拆成独立 ViewModel；设置页剩下的 P1 是下载限速、托盘、默认页、自动快照。
+- **建议**：下一轮可拆 `SettingsViewModel`（把设置相关属性/命令从 MainViewModel 移出），再做下载限速或自动快照。
 
 ---
 
@@ -136,7 +196,7 @@ NLMCL.App (WPF 视图 + 组合根)
 | 离线账号皮肤在游戏内不显示 | MC 机制：皮肤来自 profile textures。要游戏内生效需 CSL 模组 / 服务端 SkinsRestorer / authlib |
 | 名字撞正版时不再自动显示对方皮肤 | 刻意设计：默认 Steve，手动点「查同名正版皮肤」 |
 | `VerifyError` 崩溃 | 模组 jar 编译版本与运行版本不符，启动器无法修，只能报作者 |
-| CurseForge 依赖第三方镜像（mcim） | 上游不稳定；`downloadUrl` 为 null 的文件会被跳过；无依赖解析 |
+| CurseForge 依赖第三方镜像（mcim / cfwidget） | 资源搜索、单文件安装、`.zip` 整合包导入已接入；更新检查仍未接；镜像不稳定时受影响 |
 | 微软 client id 是内置公共 id | 可能被吊销 → 所有用户需重新登录。可用设置或 `NLMCL_MS_CLIENT_ID` 覆盖 |
 | AutoModpack 的模组不在 mods 目录 | 它下到 `automodpack/modpacks/<包>/mods`，Mod 管理页看不到，属正常 |
 | PCL ModNet 拉 Modrinth/ForgeCDN 失败 | 已绕开：这两类都用自带 `HttpFileDownloader` |
@@ -159,7 +219,7 @@ gh release create v1.0.x <assets> --target <完整 40 位 sha> --notes-file note
 
 ## 8. 验证清单（交付前自查）
 
-1. `scripts\test.ps1` 全绿（当前 463 / 跳过 9）
+1. `scripts\test.ps1` 全绿（当前 540 / 跳过 9）
 2. 冒烟打开：本地版本 → 启动与日志 → 联机房间 → 设置 → 版本下载 → 导入资源 → Mod 管理 → 皮肤
    （**每个页面都要点开**，XAML 资源错误只在渲染时暴露）
 3. 启动一个实例，确认 `%APPDATA%\NLMCL\last-launch.txt` 里有 `--gameDir` 且路径符合预期
@@ -186,6 +246,6 @@ gh release create v1.0.x <assets> --target <完整 40 位 sha> --notes-file note
 
 1. 跑一遍测试 + 冒烟（约 10 分钟），确认基线
 2. 读 `AGENTS.md` 的"铁律"与"已批准豁免"，避免重复造轮子
-3. 挑一件 P1（推荐**设置导入导出**或**缓存清理**），改动小、收益明确
+3. 挑一件 P1（推荐**下载限速**或**自动快照**；缓存清理、设置服务、导入导出已完成），改动小、收益明确
 
 有疑问时优先看 `docs/` 下的 FIX-* 文档——每个坑都有记录，包括踩坑过程。
