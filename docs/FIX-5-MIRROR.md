@@ -3,6 +3,12 @@
 > 日期：2026-10-30
 > 范围：Mojang 域名优先走 BMCLAPI 镜像，失败回退官方。
 > 结论：编译 0 警告 0 错误；测试 171 → 180，全绿。
+>
+> **2026-11-08 后续修正**：真机实测 BMCLAPI 二进制链路 20–30 秒/文件。
+> 现在只镜像元数据与库；`launcher.mojang.com` / `piston-data.mojang.com` /
+> `resources.download.minecraft.net` 走官方 CDN。小文件 <1MB 走
+> `NetDownloadByClient`，大文件走 `LoaderDownload` 取字节进度。
+> 详见 `docs/FIX-89-DOWNLOAD-ENGINE-PROTOTYPE.md`。
 
 ## 为什么
 

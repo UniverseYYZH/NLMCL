@@ -5,6 +5,7 @@
 ' 进度上报会换成带 LoaderBase 的重载。
 
 Imports System.IO
+Imports System.Collections.Generic
 Imports System.Threading
 Imports System.Threading.Tasks
 Imports NLMCL.Abstractions
@@ -16,6 +17,7 @@ Namespace Global.NLMCL.Core.Pcl.Vb
     ''' </summary>
     Public NotInheritable Class PclDownloadService
         Implements IDownloadService
+        Implements IByteProgressFileDownloader
 
         ''' <summary>
         ''' 下载到本地文件。父目录不存在时自动创建。
@@ -38,6 +40,75 @@ Namespace Global.NLMCL.Core.Pcl.Vb
 
                     NetDownloadByClient(Url, LocalPath)
                     ct.ThrowIfCancellationRequested()
+                End Sub, ct)
+        End Function
+
+        ''' <summary>
+        ''' 用 PCL 的 LoaderDownload 暴露真实字节进度；不经过 NetDownloadByClient 的整包缓冲。
+        ''' </summary>
+        Public Function DownloadAsync(
+            Url As String,
+            LocalPath As String,
+            progressSink As IProgress(Of FileDownloadProgress),
+            ct As CancellationToken) As Task Implements IByteProgressFileDownloader.DownloadAsync
+
+            If String.IsNullOrWhiteSpace(Url) Then Throw New ArgumentNullException(NameOf(Url))
+            If String.IsNullOrWhiteSpace(LocalPath) Then Throw New ArgumentNullException(NameOf(LocalPath))
+
+            Return Task.Run(
+                Sub()
+                    ct.ThrowIfCancellationRequested()
+
+                    Dim folder = Path.GetDirectoryName(LocalPath)
+                    If Not String.IsNullOrEmpty(folder) AndAlso Not Directory.Exists(folder) Then
+                        Directory.CreateDirectory(folder)
+                    End If
+
+                    Dim localFile As New NetFile({Url}, LocalPath)
+                    Dim loader As New LoaderDownload("NLMCL 字节进度下载", New List(Of NetFile) From {localFile})
+
+                    loader.Start()
+
+                    Dim lastReceived As Long = -1
+                    Dim lastChange As DateTime = DateTime.UtcNow
+
+                    While loader.State = LoadState.Loading
+                        ' 某些 PCL 版本在文件已完成但 Loader 状态未收束时会卡住；
+                        ' 单文件下载以 NetFile.State 为准。
+                        If localFile.State = NetState.Finished Then
+                            Exit While
+                        End If
+
+                        Dim received As Long = localFile.DownloadDone
+                        Dim total As Long = If(localFile.FileSize > 0, localFile.FileSize, 0)
+                        progressSink?.Report(New FileDownloadProgress(received, total))
+
+                        If received <> lastReceived Then
+                            lastReceived = received
+                            lastChange = DateTime.UtcNow
+                        ElseIf (DateTime.UtcNow - lastChange).TotalSeconds >= 30 Then
+                            loader.Cancel()
+                            Throw New TimeoutException("PCL 下载 30 秒没有进度。")
+                        End If
+
+                        ct.ThrowIfCancellationRequested()
+                        Thread.Sleep(100)
+                    End While
+
+                    If loader.State = LoadState.Canceled AndAlso localFile.State <> NetState.Finished Then
+                        Throw New OperationCanceledException("下载已取消。")
+                    End If
+
+                    If loader.State = LoadState.Loading AndAlso localFile.State = NetState.Finished Then
+                        ' 文件已完成，Loader 还没收束：按成功处理，释放 loader。
+                        loader.Cancel()
+                    ElseIf loader.State = LoadState.Failed Then
+                        Dim reason = If(loader.Error Is Nothing, "未知错误", loader.Error.Message)
+                        Throw New Exception("PCL 下载失败：" & reason, loader.Error)
+                    End If
+
+                    Dim finalSize As Long = If(File.Exists(LocalPath), New FileInfo(LocalPath).Length, 0)
+                    progressSink?.Report(New FileDownloadProgress(finalSize, finalSize))
                 End Sub, ct)
         End Function
 

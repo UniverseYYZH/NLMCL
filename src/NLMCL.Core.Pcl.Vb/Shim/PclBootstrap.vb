@@ -29,6 +29,13 @@ Namespace Global.NLMCL.Core.Pcl.Vb
                 ' 理论上不会发生：PathTemp 有默认值（%TEMP%\PCL\）
                 Logger.Warn("PCL 临时目录为空，UiThreadId 可能未被正确初始化")
             End If
+
+            ' PclUiStubs 里的 FormMain 继承 Window，必须在 STA 的 UI 线程首次初始化。
+            ' 否则后台 LoaderDownload 第一次触碰它会抛“调用线程必须为 STA”。
+            Dim mainWindowStub = PclUiStubs.FrmMain
+            If mainWindowStub Is Nothing Then
+                Logger.Warn("PCL 主窗口占位初始化失败")
+            End If
         End Sub
 
     End Module

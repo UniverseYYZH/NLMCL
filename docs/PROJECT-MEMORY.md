@@ -1,0 +1,137 @@
+# 项目记忆（巩固上下文）
+
+> 更新：2026-11-08 03:40
+> 用途：交接/续接时先读本页，避免重复试错。详细历史见 `HANDOVER.md` 与 `FIX-*`。
+
+## 1. 当前基线
+
+```text
+仓库：D:\Users\zyh\Desktop\NLCL\NLMCL
+HEAD：3b0931f
+构建：2026-11-08 03:37:01
+测试：NLMCL.Tests Total 552 / Failed 0 / Skipped 9
+exe：2,058,752 字节
+schemaVersion：7
+```
+
+最新可运行 exe：
+
+```text
+D:\Users\zyh\Desktop\NLMCL测试版\NLMCL.exe
+```
+
+`D:\NLMCL-test\NLMCL.exe` 可能被用户正在运行的旧实例占用；覆盖前先确认进程。
+
+## 2. 架构铁律
+
+```text
+NLMCL.App
+  └─ NLMCL.App.ViewModels（零 WPF）
+       └─ NLMCL.Core
+            └─ NLMCL.Abstractions
+NLMCL.Core.Pcl / NLMCL.Core.Pcl.Vb 只在组合根注入
+```
+
+- `NLMCL.Core` 永不引用 `NLMCL.Core.Pcl`。
+- 只有 `NLMCL.App/App.xaml.cs` 知道具体实现。
+- PCL `Vendor/` 文件不与上游产生差异；适配只写 `Shim/` 与顶层适配器。
+- 不提交 `pcl_src/`、`third_party/` 改动（MeloongCore 原样）。
+- 未经允许不提交、不推送 GitHub。
+
+## 3. 已完成且容易忘的功能
+
+### 局域网
+
+- UDP 组播 `224.0.2.60:4445`
+- 扫描器枚举所有 IPv4 网卡逐个加入组播（`FIX-87`）
+- 显示“已监听/未监听：网卡名 地址”
+- 二维码分享：房间行 + 顶栏「地址二维码」（`FIX-86`，QRCoder）
+- 校园网客户端隔离无法靠扫描绕过；跨机走热点/VPN/中转
+
+### CurseForge
+
+- 搜索：mcim `https://mod.mcimirror.top/curseforge/v1`
+- 单文件链接安装：cfwidget
+- `.zip` 整合包导入：manifest.json → projectID/fileID → mcim 直链（`FIX-88`）
+- 搜索必须带 `sortField=2&sortOrder=desc`，否则结果不相关（`FIX-85`）
+- 整合包目录按 classId：`mods` / `resourcepacks` / `shaderpacks` / `datapacks`（`FIX-91`）
+- 更新检查：`fingerprint → exactMatches → latestFilesIndexes`（`FIX-90`）
+- Mods 更新检查 4 路并发，结果回 UI 线程写回（`FIX-95`）
+
+### MainViewModel 现状（重要，勿重复“拆分”）
+
+已经拆出的独立 ViewModel：
+
+```text
+SettingsViewModel
+DownloadViewModel
+ModsViewModel
+ResourceViewModel
+SkinViewModel
+LanScanViewModel
+LaunchConsoleViewModel
+CacheCleanupViewModel
+SettingsTransferViewModel
+WizardViewModel
+```
+
+`MainViewModel` 仍约 4596 行，但剩下的是：
+
+- 壳层/导航
+- 当前实例与多目录
+- 启动编排
+- 账号/皮肤/服务器/快照/修复的协调
+- 跨页面状态
+
+**它不是“还没拆过的上帝类”**，不要把“再拆一次 MainViewModel”当成待办。
+只有出现明确、可独立测试的职责时，才做增量抽取（例如启动编排），不动导航/壳层。
+
+### 设置/主题
+
+- schema 7；`reduceMotion`、`portable.flag`
+- 高对比度调色板不再纯黑/纯白
+- 页面本地 `Design.xaml` 会遮挡 Window 主题；`AppearanceService` 已把覆盖层下发到页面资源
+- 设置搜索、Ctrl+F、Esc、窄窗口已做
+
+### 整合包
+
+- Modrinth `.mrpack` 原有
+- CurseForge `.zip` 新增
+- CurseForge 文件按项目 classId 落到正确目录（`FIX-91`）
+- 不支持 Quilt
+
+## 4. 已知限制
+
+- 校园网客户端隔离：LAN 扫描/直连不可用；中转/热点/VPN 后置
+- 字节级下载进度：PCL `LoaderDownload` + 资源/整合包/版本安装均已显示 MB/MB（`FIX-89`）
+- 二进制下载：官方 CDN 优先，失败回退 BMCLAPI（`FIX-94`）
+- 下载暂停/恢复：未做；目前取消即取消
+- MUA/微软皮肤上传：未真机验证
+- 代码签名：未做
+- 中转/P2P/联机大厅：用户要求放最后，不做
+- 不要把 MainViewModel 再当成“未拆分”对象
+
+## 5. 验证命令
+
+```powershell
+$env:NUGET_PACKAGES='E:\NLMCL-tools\nuget'
+E:\NLMCL-tools\dotnet\dotnet.exe build NLMCL.sln -c Release -m:1
+E:\NLMCL-tools\nuget\xunit.runner.console\2.9.2\tools\net472\xunit.console.exe `
+  tests\NLMCL.Tests\bin\Debug\net48\NLMCL.Tests.dll -nologo -parallel none
+```
+
+测试前检查内存/CPU，单次启动，避免重复 UIAutomation 枚举。
+
+## 6. 续接顺序
+
+非服务器项优先：
+
+1. 下载暂停/恢复（`.part` 持久化、重启续传）
+2. 本地 UI/体验收尾
+3. 最终回归（不要重复拆 MainViewModel）
+
+服务器项最后：
+
+- 中转 Relay
+- P2P 打洞
+- 联机大厅
