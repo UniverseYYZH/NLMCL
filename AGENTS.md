@@ -8,7 +8,7 @@
 
 **NLMCL** —— Minecraft Java 版启动器。
 
-- 现状：已从 Python + Flet 重做为 **C# + WPF**；v1.0.0 清单 10 项全部完成（详见第 6 节），测试 569 个。**交接说明见 `docs/HANDOVER.md`**。
+- 现状：已从 Python + Flet 重做为 **C# + WPF**；v1.0.0 清单 10 项全部完成（详见第 6 节），测试 583 个。**交接说明见 `docs/HANDOVER.md`**。
 - 目标：复用 PCL 的成熟后端，**前端自研**。
 - 旧实现保留在 `legacy/`，是业务逻辑的对照物，迁移完成前不要删除。
 
@@ -127,7 +127,7 @@ NLMCL.App (WPF 视图 + 组合根)        C# / net48
 
 ## 6. 当前进度
 
-> 测试总数 **569**（xunit 控制台 runner），0 失败、**9 个显式跳过**（需真机环境的集成用例，见 `docs/FIX-32`）；每次改动后跑一遍。
+> 测试总数 **583**（xunit 控制台 runner），0 失败、**9 个显式跳过**（需真机环境的集成用例，见 `docs/FIX-32`）；每次改动后跑一遍。
 
 | 里程碑 | 内容 | 状态 |
 |---|---|---|
@@ -206,4 +206,5 @@ NLMCL.App (WPF 视图 + 组合根)        C# / net48
 - [x] CurseForge 更新检查：fingerprint + mcim exactMatches（`docs/FIX-90-CURSEFORGE-UPDATE.md`）
 - [x] 仓库上传策略：已推送到私有仓库 `ZackWatts1145/NLMCL-CSharp`（见 `docs/FIX-26-CI.md`）
 - [ ] `legacy/` 的 Python 逻辑何时归档（迁移已完成对照，暂不删除）
+
 

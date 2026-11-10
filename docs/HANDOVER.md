@@ -11,7 +11,7 @@
 
 NLMCL 是 Minecraft Java 版启动器，已从上游的 Python/Flet 版**重写为 C#/WPF**，功能覆盖上游 v1.0.0 清单 10 项
 （扫描启动、原版+Fabric+Forge+NeoForge、Java 运行时、账号、联机、快照、主题缩放、皮肤、联机扫描），
-并额外做了在线资源、整合包、Mod 管理、崩溃分析、多开等。**测试 569 个全绿（9 跳过）**。
+并额外做了在线资源、整合包、Mod 管理、崩溃分析、多开等。**测试 583 个全绿（9 跳过）**。
 
 仓库：`https://github.com/ZackWatts1145/NLMCL-CSharp`（**私有**）
 
@@ -249,4 +249,5 @@ gh release create v1.0.x <assets> --target <完整 40 位 sha> --notes-file note
 3. 挑一件 P1（推荐**下载限速**或**自动快照**；缓存清理、设置服务、导入导出已完成），改动小、收益明确
 
 有疑问时优先看 `docs/` 下的 FIX-* 文档——每个坑都有记录，包括踩坑过程。
+
 
