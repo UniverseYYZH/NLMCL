@@ -426,7 +426,7 @@ Namespace Global.NLMCL.Core.Pcl.Vb
                 builder.AppendLine("内存上限: " & Request.MaximumMemoryMb & " MB")
                 builder.AppendLine()
                 builder.AppendLine("命令行:")
-                builder.AppendLine(info.Arguments)
+                builder.AppendLine(MaskSecrets(info.Arguments))
 
                 File.WriteAllText(logPath, builder.ToString(), System.Text.Encoding.UTF8)
                 Return logPath
@@ -434,6 +434,19 @@ Namespace Global.NLMCL.Core.Pcl.Vb
                 Logger.Warn(ex, "写入启动记录失败")
                 Return String.Empty
             End Try
+        End Function
+
+        ''' <summary>启动记录会发给开发者，令牌不能原样落盘。</summary>
+        Private Function MaskSecrets(arguments As String) As String
+            If String.IsNullOrEmpty(arguments) Then Return arguments
+
+            Dim masked = System.Text.RegularExpressions.Regex.Replace(
+                arguments, "(--accessToken\s+)\S+", "$1<已隐藏>",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+            masked = System.Text.RegularExpressions.Regex.Replace(
+                masked, "(--clientId\s+)\S+", "$1<已隐藏>",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+            Return masked
         End Function
 
         Friend Sub Append(logPath As String, line As String)
