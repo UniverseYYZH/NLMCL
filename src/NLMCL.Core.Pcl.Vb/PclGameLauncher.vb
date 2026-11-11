@@ -315,6 +315,9 @@ Namespace Global.NLMCL.Core.Pcl.Vb
         ''' <summary>Java 版本号。上游用完整 Version，这里默认 17。</summary>
         Public Property JavaVersion As Version = New Version(17, 0)
 
+        ''' <summary>启动记录目录；由组合根传入 IAppPaths.LogDirectory。</summary>
+        Public Property LogDirectory As String = String.Empty
+
         Public Function LaunchAsync(Request As LaunchRequest,
                                     cancellationToken As CancellationToken) As Task(Of LaunchResult) _
             Implements IGameLauncher.LaunchAsync
@@ -378,7 +381,7 @@ Namespace Global.NLMCL.Core.Pcl.Vb
 
             ' 把"实际用的命令行 + 工作目录 + 退出码"记下来。
             ' 游戏静默退出时（无日志、无 hs_err）这是唯一能拿来对比的线索。
-            Dim launchLog = PclLaunchLog.Write(info, Request)
+            Dim launchLog = PclLaunchLog.Write(info, Request, LogDirectory)
 
             Dim child = Process.Start(info)
             If child Is Nothing Then
@@ -409,10 +412,12 @@ Namespace Global.NLMCL.Core.Pcl.Vb
     Friend Module PclLaunchLog
 
         ''' <summary>写记录并返回路径；失败返回空串。</summary>
-        Friend Function Write(info As ProcessStartInfo, Request As LaunchRequest) As String
+        Friend Function Write(info As ProcessStartInfo, Request As LaunchRequest, logDirectory As String) As String
             Try
-                Dim folder = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "NLMCL")
+                Dim folder = If(
+                    String.IsNullOrWhiteSpace(logDirectory),
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "NLMCL"),
+                    logDirectory)
                 Directory.CreateDirectory(folder)
 
                 Dim logPath = Path.Combine(folder, "last-launch.txt")
@@ -445,6 +450,12 @@ Namespace Global.NLMCL.Core.Pcl.Vb
                 System.Text.RegularExpressions.RegexOptions.IgnoreCase)
             masked = System.Text.RegularExpressions.Regex.Replace(
                 masked, "(--clientId\s+)\S+", "$1<已隐藏>",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+            masked = System.Text.RegularExpressions.Regex.Replace(
+                masked, "(--uuid\s+)\S+", "$1<已隐藏>",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+            masked = System.Text.RegularExpressions.Regex.Replace(
+                masked, "(--xuid\s+)\S+", "$1<已隐藏>",
                 System.Text.RegularExpressions.RegexOptions.IgnoreCase)
             Return masked
         End Function
