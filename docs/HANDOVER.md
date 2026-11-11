@@ -1,4 +1,4 @@
-﻿# 交接文档（Handover）
+# 交接文档（Handover）
 
 > 写给接手的人：这份文档说明**项目现在到哪一步、怎么跑、还剩什么、哪些坑别踩**。
 > 最后更新：2026-11-08（HEAD `3b0931f`；本地补充 `FIX-35` / `FIX-36` / `FIX-37` / `FIX-38` / `FIX-39` / `FIX-40` / `FIX-41` / `FIX-42` / `FIX-43` / `FIX-44` / `FIX-45` / `FIX-46` / `FIX-47` / `FIX-48` / `FIX-49` / `FIX-50` / `FIX-51` / `FIX-52` / `FIX-53` / `FIX-54` / `FIX-55` / `FIX-56` / `FIX-57` / `FIX-58` / `FIX-59` / `FIX-60` / `FIX-61` / `FIX-62` / `FIX-63` / `FIX-64` / `FIX-65` / `FIX-66` / `FIX-67` / `FIX-68` / `FIX-69` / `FIX-70` / `FIX-71` / `FIX-72` / `FIX-73` / `FIX-74` / `FIX-75` / `FIX-76` / `FIX-77` / `FIX-78` / `FIX-79` / `FIX-80` / `FIX-81` / `FIX-82` / `FIX-83` / `FIX-84` / `FIX-85` / `FIX-86` / `FIX-87` / `FIX-88` / `FIX-89` / `FIX-90` / `FIX-91` / `FIX-92` / `FIX-93` / `FIX-94` / `FIX-95` / `FIX-96` / `FIX-97`）
@@ -11,7 +11,7 @@
 
 NLMCL 是 Minecraft Java 版启动器，已从上游的 Python/Flet 版**重写为 C#/WPF**，功能覆盖上游 v1.0.0 清单 10 项
 （扫描启动、原版+Fabric+Forge+NeoForge、Java 运行时、账号、联机、快照、主题缩放、皮肤、联机扫描），
-并额外做了在线资源、整合包、Mod 管理、崩溃分析、多开等。**测试 606 个全绿（9 跳过）**。
+并额外做了在线资源、整合包、Mod 管理、崩溃分析、多开等。**测试 609 个全绿（9 跳过）**。
 
 仓库：`https://github.com/ZackWatts1145/NLMCL-CSharp`（**私有**）
 
@@ -73,7 +73,7 @@ NLMCL.App (WPF 视图 + 组合根)
 | `8ed6296` | Modrinth 资源改用自带 `HttpFileDownloader`（PCL ModNet 拉 CDN 报"小文件下载失败"） |
 | `a17ae65` | Mod 前置依赖检查（解析 `fabric.mod.json` 的 `depends`，缺的标红） |
 | `0259863` | 下载中途可取消（版本安装 / 加载器 / 资源 / mod） |
-| `b960661` | **Mod 目录改为问 PCL 的版本隔离结果**（`McInstance.PathIndie`），与启动一致 |
+| `b960961` | **Mod 目录改为问 PCL 的版本隔离结果**（`McInstance.PathIndie`），与启动一致 |
 | `8e12540` | 修"退出登录后无法切换账号" |
 | `fa5674f` | 设置页分区重置（外观 / 下载 / 启动 / 全部） |
 | `71c73bd` | **Java 管理**：探测列表 + 默认 Java + 启动优先级 |
