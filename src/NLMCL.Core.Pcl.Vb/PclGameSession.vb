@@ -125,6 +125,9 @@ Namespace Global.NLMCL.Core.Pcl.Vb
 
         Public Property JavaVersion As Version = New Version(17, 0)
 
+        ''' <summary>启动记录目录；由组合根传入 IAppPaths.LogDirectory。</summary>
+        Public Property LogDirectory As String = String.Empty
+
         Public Function StartAsync(Request As LaunchRequest,
                                    cancellationToken As CancellationToken) As Task(Of IGameSession) _
             Implements IGameSessionLauncher.StartAsync
@@ -177,7 +180,7 @@ Namespace Global.NLMCL.Core.Pcl.Vb
             }
 
             ' 带控制台的启动也要留同一份记录：出问题时能直接对比"命令行到底发了什么"。
-            Dim launchLog = PclLaunchLog.Write(info, Request)
+            Dim launchLog = PclLaunchLog.Write(info, Request, LogDirectory)
 
             Dim child = Process.Start(info)
             If child Is Nothing Then Throw New InvalidOperationException("进程未能启动。")
