@@ -11,7 +11,7 @@
 
 NLMCL 是 Minecraft Java 版启动器，已从上游的 Python/Flet 版**重写为 C#/WPF**，功能覆盖上游 v1.0.0 清单 10 项
 （扫描启动、原版+Fabric+Forge+NeoForge、Java 运行时、账号、联机、快照、主题缩放、皮肤、联机扫描），
-并额外做了在线资源、整合包、Mod 管理、崩溃分析、多开等。**测试 634 个全绿（9 跳过）**。
+并额外做了在线资源、整合包、Mod 管理、崩溃分析、多开等。**测试 638 个全绿（9 跳过）**。
 
 仓库：`https://github.com/ZackWatts1145/NLMCL-CSharp`（**私有**）
 
@@ -112,10 +112,10 @@ NLMCL.App (WPF 视图 + 组合根)
 | 项 | 状态 |
 |---|---|
 | 账号令牌安全（DPAPI） | ✅ 早已完成 |
-| 下载限速 | ❌ |
+| 下载限速 | ✅ 完成（`docs/FIX-51-DOWNLOAD-SPEED-LIMIT.md`） |
 | 缓存清理 | ✅ 本轮完成（`docs/FIX-36-CACHE-CLEANUP.md`） |
-| 关闭窗口 / 托盘 | ❌ |
-| 默认页 | ❌ |
+| 关闭窗口 / 托盘 | ✅ 完成（`docs/FIX-55-CLOSE-BEHAVIOR.md`） |
+| 默认页 | ✅ 完成（`docs/FIX-53-DEFAULT-PAGE.md`） |
 | 设置导入导出 | ✅ 本轮完成（`docs/FIX-38-SETTINGS-TRANSFER.md`） |
 | MUA 皮肤库（浏览/下载/装配） | ✅ 本轮完成（`docs/FIX-41-MUA-SKIN-LIBRARY.md`） |
 | 本地版本扫描 / 多目录管理 | ✅ 本轮完成（`docs/FIX-42-MULTI-DIRECTORY.md`） |
@@ -174,18 +174,19 @@ NLMCL.App (WPF 视图 + 组合根)
 | Mods 更新检查并发化 | ✅ 本轮完成（`docs/FIX-95-MODS-UPDATE-CONCURRENCY.md`） |
 | 下载诊断日志轮转 | ✅ 本轮完成（`docs/FIX-96-DOWNLOAD-LOG-ROTATION.md`） |
 | 清理未接线 DownloadEngine | ✅ 本轮完成（`docs/FIX-97-REMOVE-DOWNLOAD-ENGINE.md`） |
-| 自动快照 | ❌ |
+| 自动快照 | ✅ 完成（`docs/FIX-54-AUTO-SNAPSHOT.md`） |
 
 ### P2
 
-手动检查更新、便携模式、代理、多游戏目录、设置搜索、字体/动效/无障碍 —— **全部未做**。
+已完成：便携模式、实例级代理、多游戏目录、设置搜索、字体/动效、基础键盘可达与种子无障碍名称。  
+未完成：启动器自更新（无公开分发源）、完整键盘焦点/Tab 逐页验收、深色主题剩余硬编码、实例级渲染器。 
 
 ### 结构债
 
-- `MainViewModel` 约 3200 行，设置相关逻辑仍在里面。
+- `MainViewModel` 仍约 4800 行；`PageNavigation` 与 `NingliViewModel` 已抽出，设置/服务器档案与启动编排仍在主 VM。
 - `IAppSettingsService` 已抽出（`docs/FIX-37-SETTINGS-SERVICE.md`），"读—改—写"已收口。
-- 缓存清理、设置导入导出已各自拆成独立 ViewModel；设置页剩下的 P1 是下载限速、托盘、默认页、自动快照。
-- **建议**：下一轮可拆 `SettingsViewModel`（把设置相关属性/命令从 MainViewModel 移出），再做下载限速或自动快照。
+- 缓存清理、设置导入导出已各自拆成独立 ViewModel；实例设置加载/保存已防串台。
+- **建议**：暂无必要继续大规模拆 VM；若继续，优先拆 `ServerProfilesViewModel` 与设置属性，而不是重写启动编排。
 
 ---
 
