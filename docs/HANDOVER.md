@@ -1,7 +1,7 @@
 # 交接文档（Handover）
 
 > 写给接手的人：这份文档说明**项目现在到哪一步、怎么跑、还剩什么、哪些坑别踩**。
-> 最后更新：2026-11-08（HEAD `3b0931f`；本地补充 `FIX-35` / `FIX-36` / `FIX-37` / `FIX-38` / `FIX-39` / `FIX-40` / `FIX-41` / `FIX-42` / `FIX-43` / `FIX-44` / `FIX-45` / `FIX-46` / `FIX-47` / `FIX-48` / `FIX-49` / `FIX-50` / `FIX-51` / `FIX-52` / `FIX-53` / `FIX-54` / `FIX-55` / `FIX-56` / `FIX-57` / `FIX-58` / `FIX-59` / `FIX-60` / `FIX-61` / `FIX-62` / `FIX-63` / `FIX-64` / `FIX-65` / `FIX-66` / `FIX-67` / `FIX-68` / `FIX-69` / `FIX-70` / `FIX-71` / `FIX-72` / `FIX-73` / `FIX-74` / `FIX-75` / `FIX-76` / `FIX-77` / `FIX-78` / `FIX-79` / `FIX-80` / `FIX-81` / `FIX-82` / `FIX-83` / `FIX-84` / `FIX-85` / `FIX-86` / `FIX-87` / `FIX-88` / `FIX-89` / `FIX-90` / `FIX-91` / `FIX-92` / `FIX-93` / `FIX-94` / `FIX-95` / `FIX-96` / `FIX-97`）
+> 最后更新：2026-11-13（代码 HEAD `1f2ba58`；本地补充 `FIX-35` / `FIX-36` / `FIX-37` / `FIX-38` / `FIX-39` / `FIX-40` / `FIX-41` / `FIX-42` / `FIX-43` / `FIX-44` / `FIX-45` / `FIX-46` / `FIX-47` / `FIX-48` / `FIX-49` / `FIX-50` / `FIX-51` / `FIX-52` / `FIX-53` / `FIX-54` / `FIX-55` / `FIX-56` / `FIX-57` / `FIX-58` / `FIX-59` / `FIX-60` / `FIX-61` / `FIX-62` / `FIX-63` / `FIX-64` / `FIX-65` / `FIX-66` / `FIX-67` / `FIX-68` / `FIX-69` / `FIX-70` / `FIX-71` / `FIX-72` / `FIX-73` / `FIX-74` / `FIX-75` / `FIX-76` / `FIX-77` / `FIX-78` / `FIX-79` / `FIX-80` / `FIX-81` / `FIX-82` / `FIX-83` / `FIX-84` / `FIX-85` / `FIX-86` / `FIX-87` / `FIX-88` / `FIX-89` / `FIX-90` / `FIX-91` / `FIX-92` / `FIX-93` / `FIX-94` / `FIX-95` / `FIX-96` / `FIX-97`）
 
 > 续接先读：[PROJECT-MEMORY.md](PROJECT-MEMORY.md)
 
@@ -64,7 +64,22 @@ NLMCL.App (WPF 视图 + 组合根)
 
 ---
 
-## 4. 最近这批改动（2026-11-05 ~ 11-06）
+## 4. 最近这批改动
+
+### 2026-11-13（代码任务 T1–T8）
+
+| 提交 | 内容 |
+|---|---|
+| `3dea577` | T1 一键安全模式：`.jar` ↔ `.jar.disabled`、journal、崩溃/异常退出后自动恢复 |
+| `876aee4` / `9689fd9` | T2 诊断包；同时修复实例代理/软件 OpenGL 设置不落盘 |
+| `a8b437d` | T3 下载暂停/继续、`.parts` 保留、队列暂停/失败状态与取消清理 |
+| `d5d8f0e` / `936f4ad` | T4 整合包原地更新、保留玩家自加 Mod、备份与回滚 |
+| `e339802` / `974fc27` | T5 可配置启动器更新检查；只展示下载页，不静默替换 exe |
+| `b6c36c7` / `ff4b178` | T6 深色/高对比度快照、设置分组焦点与逐页 Tab 审计 |
+| `7ac8128` | T7 `nlmcl://` 邀请链接与单实例转发；确认前不启动 |
+| `1f2ba58` | T8 多开提醒；运行中的同实例锁定内存/窗口/参数编辑 |
+
+### 2026-11-05 ~ 11-06（历史批次）
 
 | 提交 | 内容 |
 |---|---|
@@ -175,15 +190,20 @@ NLMCL.App (WPF 视图 + 组合根)
 | 下载诊断日志轮转 | ✅ 本轮完成（`docs/FIX-96-DOWNLOAD-LOG-ROTATION.md`） |
 | 清理未接线 DownloadEngine | ✅ 本轮完成（`docs/FIX-97-REMOVE-DOWNLOAD-ENGINE.md`） |
 | 自动快照 | ✅ 完成（`docs/FIX-54-AUTO-SNAPSHOT.md`） |
+| 一键安全模式（T1） | ✅ 完成（`docs/PLAYER-TASKS-2026-11-13.md`） |
+| 崩溃诊断包（T2） | ✅ 完成；日志页可导出脱敏 zip |
+| 下载暂停/继续（T3） | ✅ 完成；`.parts` 保留，重启可恢复 |
+| 整合包更新/回滚（T4） | ✅ Modrinth `.mrpack`；更新前自动备份，保留玩家自加 Mod |
+| 启动器更新检查（T5） | ✅ 可配置 JSON feed；仅打开下载页，不自动替换 exe |
 
 ### P2
 
-已完成：便携模式、实例级代理、多游戏目录、设置搜索、字体/动效、基础键盘可达与种子无障碍名称。
-未完成：启动器自更新（无公开分发源）、完整键盘焦点/Tab 逐页验收、深色主题剩余硬编码、实例级渲染器。
+已完成：便携模式、实例级代理、多游戏目录、设置搜索、字体/动效、键盘可达与种子无障碍名称、设置分组焦点/逐页 Tab、深色/高对比度快照、启动器更新检查、`nlmcl://` 邀请、多开设置提示。
+未完成：启动器自动下载/替换（刻意只提供手动下载）、深色主题剩余硬编码、实例级渲染器、英文 i18n（暂缓）。
 
 ### 结构债
 
-- `MainViewModel` 仍约 4800 行；`PageNavigation` 与 `NingliViewModel` 已抽出，设置/服务器档案与启动编排仍在主 VM。
+- `MainViewModel` 仍约 6700 行；`PageNavigation` 与 `NingliViewModel` 已抽出，设置/服务器档案与启动编排仍在主 VM。
 - `IAppSettingsService` 已抽出（`docs/FIX-37-SETTINGS-SERVICE.md`），"读—改—写"已收口。
 - 缓存清理、设置导入导出已各自拆成独立 ViewModel；实例设置加载/保存已防串台。
 - **建议**：暂无必要继续大规模拆 VM；若继续，优先拆 `ServerProfilesViewModel` 与设置属性，而不是重写启动编排。
@@ -197,10 +217,12 @@ NLMCL.App (WPF 视图 + 组合根)
 | 离线账号皮肤在游戏内不显示 | MC 机制：皮肤来自 profile textures。要游戏内生效需 CSL 模组 / 服务端 SkinsRestorer / authlib |
 | 名字撞正版时不再自动显示对方皮肤 | 刻意设计：默认 Steve，手动点「查同名正版皮肤」 |
 | `VerifyError` 崩溃 | 模组 jar 编译版本与运行版本不符，启动器无法修，只能报作者 |
-| CurseForge 依赖第三方镜像（mcim / cfwidget） | 资源搜索、单文件安装、`.zip` 整合包导入已接入；更新检查仍未接；镜像不稳定时受影响 |
+| CurseForge 依赖第三方镜像（mcim / cfwidget） | 资源搜索、单文件安装、`.zip` 整合包导入、Mod 更新检查已接入；整合包原地更新仅支持 Modrinth；镜像不稳定时受影响 |
 | 微软 client id 是内置公共 id | 可能被吊销 → 所有用户需重新登录。可用设置或 `NLMCL_MS_CLIENT_ID` 覆盖 |
 | AutoModpack 的模组不在 mods 目录 | 它下到 `automodpack/modpacks/<包>/mods`，Mod 管理页看不到，属正常 |
 | PCL ModNet 拉 Modrinth/ForgeCDN 失败 | 已绕开：这两类都用自带 `HttpFileDownloader` |
+| 从 Low 完整性目录运行 Forge 时写 `config/fml.toml` 被拒 | 构建产物目录被标 Low IL 的环境问题，不是启动器缺陷；复制到普通 Medium 目录运行即可（`icacls NLMCL.exe` 可查） |
+| 启动器更新只打开下载页 | T5 刻意不静默替换 exe；自动下载/校验/替换尚未做 |
 
 ---
 
@@ -220,10 +242,10 @@ gh release create v1.0.x <assets> --target <完整 40 位 sha> --notes-file note
 
 ## 8. 验证清单（交付前自查）
 
-1. `scripts\test.ps1` 全绿（当前 540 / 跳过 9）
+1. `scripts\test.ps1` 全绿（当前 763 / 跳过 9）
 2. 冒烟打开：本地版本 → 启动与日志 → 联机房间 → 设置 → 版本下载 → 导入资源 → Mod 管理 → 皮肤
    （**每个页面都要点开**，XAML 资源错误只在渲染时暴露）
-3. 启动一个实例，确认 `%APPDATA%\NLMCL\last-launch.txt` 里有 `--gameDir` 且路径符合预期
+3. 启动一个实例，确认 `DataRoot\logs\last-launch.txt` 里有 `--gameDir` 且路径符合预期（默认 `%APPDATA%\NLMCL`，不可写时回退到 exe 同级 `NLMCL-data`）
 4. 改过 XAML 的页面，跑 `RenderSnapshotTests` / 手工截图确认布局
 
 ---
@@ -247,7 +269,7 @@ gh release create v1.0.x <assets> --target <完整 40 位 sha> --notes-file note
 
 1. 跑一遍测试 + 冒烟（约 10 分钟），确认基线
 2. 读 `AGENTS.md` 的"铁律"与"已批准豁免"，避免重复造轮子
-3. 挑一件 P1（推荐**下载限速**或**自动快照**；缓存清理、设置服务、导入导出已完成），改动小、收益明确
+3. 挑一件剩余 P2：**启动器自动更新安装**（下载/校验/替换，需明确回滚）、**实例级渲染器**或**清理深色主题硬编码**；T1–T9 已完成，不再重复做
 
 有疑问时优先看 `docs/` 下的 FIX-* 文档——每个坑都有记录，包括踩坑过程。
 

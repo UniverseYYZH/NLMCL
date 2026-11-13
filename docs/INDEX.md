@@ -8,6 +8,7 @@
 |---|---|
 | [HANDOVER.md](HANDOVER.md) | **交接文档**：现在到哪一步、怎么跑、还剩什么、哪些坑别踩 |
 | [PROJECT-MEMORY.md](PROJECT-MEMORY.md) | **项目记忆**：基线、架构铁律、已完成功能、限制、续接顺序 |
+| [PLAYER-TASKS-2026-11-13.md](PLAYER-TASKS-2026-11-13.md) | **玩家视角任务清单**：T1–T9 已完成，含问题、验收与可复用提示词 |
 
 ## 想先了解架构
 
