@@ -11,7 +11,7 @@
 
 NLMCL 是 Minecraft Java 版启动器，已从上游的 Python/Flet 版**重写为 C#/WPF**，功能覆盖上游 v1.0.0 清单 10 项
 （扫描启动、原版+Fabric+Forge+NeoForge、Java 运行时、账号、联机、快照、主题缩放、皮肤、联机扫描），
-并额外做了在线资源、整合包、Mod 管理、崩溃分析、多开等。**测试 771 个全绿（9 跳过）**。
+并额外做了在线资源、整合包、Mod 管理、崩溃分析、多开等。**测试 772 个全绿（9 跳过）**。
 
 仓库：`https://github.com/ZackWatts1145/NLMCL-CSharp`（**私有**）
 
@@ -244,7 +244,7 @@ gh release create v1.0.x <assets> --target <完整 40 位 sha> --notes-file note
 
 ## 8. 验证清单（交付前自查）
 
-1. `scripts\test.ps1` 全绿（当前 771 / 跳过 9）
+1. `scripts\test.ps1` 全绿（当前 772 / 跳过 9）
 2. 冒烟打开：本地版本 → 启动与日志 → 联机房间 → 设置 → 版本下载 → 导入资源 → Mod 管理 → 皮肤
    （**每个页面都要点开**，XAML 资源错误只在渲染时暴露）
 3. 启动一个实例，确认 `DataRoot\logs\last-launch.txt` 里有 `--gameDir` 且路径符合预期（默认 `%APPDATA%\NLMCL`，不可写时回退到 exe 同级 `NLMCL-data`）
