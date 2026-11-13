@@ -254,12 +254,20 @@ Namespace Global.NLMCL.Core.Pcl.Vb
             Dim valueStart = index + marker.Length
             If valueStart >= command.Length Then Return command
 
-            ' 值可能被引号包住（整个参数带引号，或只有值带引号），两种都按"下一个引号"处理
-            Dim contentStart = If(command(valueStart) = """"c, valueStart + 1, valueStart)
+            ' 只有值本身以引号开头时，才把下一个引号当结束。
+            ' 未加引号的值只能取到下一个空格；否则会把后面的 "-D..." 引号参数
+            ' 连同 -cp 和整段 classpath 一起吞掉（Fabric 启动实测必现）。
+            Dim valueIsQuoted = command(valueStart) = """"c
+            Dim contentStart = If(valueIsQuoted, valueStart + 1, valueStart)
             Dim contentEnd As Integer
-            Dim nextQuote = command.IndexOf(""""c, contentStart)
-            If nextQuote >= 0 Then
-                contentEnd = nextQuote
+            If valueIsQuoted Then
+                Dim nextQuote = command.IndexOf(""""c, contentStart)
+                If nextQuote >= 0 Then
+                    contentEnd = nextQuote
+                Else
+                    Dim spaceIndex = command.IndexOf(" "c, contentStart)
+                    contentEnd = If(spaceIndex < 0, command.Length, spaceIndex)
+                End If
             Else
                 Dim spaceIndex = command.IndexOf(" "c, contentStart)
                 contentEnd = If(spaceIndex < 0, command.Length, spaceIndex)
