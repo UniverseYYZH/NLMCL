@@ -1,26 +1,26 @@
 # 项目记忆（巩固上下文）
 
-> 更新：2026-11-08 03:40
+> 更新：2026-11-13 21:30
 > 用途：交接/续接时先读本页，避免重复试错。详细历史见 `HANDOVER.md` 与 `FIX-*`。
 
 ## 1. 当前基线
 
 ```text
 仓库：D:\Users\zyh\Desktop\NLCL\NLMCL
-HEAD：3b0931f
-构建：2026-11-08 03:37:01
-测试：NLMCL.Tests Total 552 / Failed 0 / Skipped 9
-exe：2,058,752 字节
-schemaVersion：7
+代码 HEAD：1f2ba58（文档基线更新提交紧随其后）
+构建：2026-11-13 21:22 Release
+测试：NLMCL.Tests Total 763 / Failed 0 / Skipped 9
+exe：2,300,416 字节（Release net48）
+schemaVersion：9
 ```
 
-最新可运行 exe：
+最新构建产物：
 
 ```text
-D:\Users\zyh\Desktop\NLMCL测试版\NLMCL.exe
+src\NLMCL.App\bin\Release\net48\NLMCL.exe
 ```
 
-`D:\NLMCL-test\NLMCL.exe` 可能被用户正在运行的旧实例占用；覆盖前先确认进程。
+运行前先确认没有同名 NLMCL 进程占用；Low 完整性目录下 exe 可启动，但 Forge 写入游戏目录会失败。
 
 ## 2. 架构铁律
 
@@ -75,7 +75,7 @@ SettingsTransferViewModel
 WizardViewModel
 ```
 
-`MainViewModel` 仍约 4596 行，但剩下的是：
+`MainViewModel` 仍约 6700 行，但剩下的是：
 
 - 壳层/导航
 - 当前实例与多目录
@@ -88,16 +88,16 @@ WizardViewModel
 
 ### 设置/主题
 
-- schema 7；`reduceMotion`、`portable.flag`
+- schema 9；`reduceMotion`、`portable.flag`、`updateFeedUrl` / `checkLauncherUpdatesOnStartup`
 - 高对比度调色板不再纯黑/纯白
 - 页面本地 `Design.xaml` 会遮挡 Window 主题；`AppearanceService` 已把覆盖层下发到页面资源
 - 设置搜索、Ctrl+F、Esc、窄窗口已做
 
 ### 整合包
 
-- Modrinth `.mrpack` 原有
-- CurseForge `.zip` 新增
-- CurseForge 文件按项目 classId 落到正确目录（`FIX-91`）
+- Modrinth `.mrpack` 导入 + 原地更新/回滚；备份与 manifest 在实例内 `.nlmcl-modpack.json`
+- CurseForge `.zip` 导入；文件按项目 classId 落到正确目录（`FIX-91`）；整合包更新仍只支持 Modrinth
+- 更新只删除旧清单里的 mod，玩家自加 Mod 保留
 - 不支持 Quilt
 
 ## 4. 已知限制
@@ -105,7 +105,9 @@ WizardViewModel
 - 校园网客户端隔离：LAN 扫描/直连不可用；中转/热点/VPN 后置
 - 字节级下载进度：PCL `LoaderDownload` + 资源/整合包/版本安装均已显示 MB/MB（`FIX-89`）
 - 二进制下载：官方 CDN 优先，失败回退 BMCLAPI（`FIX-94`）
-- 下载暂停/恢复：未做；目前取消即取消
+- 启动器更新检查：只展示下载页，自动下载/校验/替换未做（刻意不静默替换）
+- 整合包更新：Modrinth 可原地更新/回滚；CurseForge 仅导入
+- 深色主题仍有个别硬编码；实例级渲染器未做
 - MUA/微软皮肤上传：未真机验证
 - 代码签名：未做
 - 中转/P2P/联机大厅：用户要求放最后，不做
@@ -126,9 +128,10 @@ E:\NLMCL-tools\nuget\xunit.runner.console\2.9.2\tools\net472\xunit.console.exe `
 
 非服务器项优先：
 
-1. 下载暂停/恢复（`.part` 持久化、重启续传）
-2. 本地 UI/体验收尾
-3. 最终回归（不要重复拆 MainViewModel）
+1. 启动器自动更新安装（下载/校验/替换/回滚，需明确安全边界）
+2. 深色主题硬编码清理、实例级渲染器
+3. 关键路径真机回归（Forge/NeoForge、Modrinth 更新/回滚、邀请链接）
+4. 不要重复拆 MainViewModel，也不要重做已完成的 T1–T9
 
 服务器项最后：
 
