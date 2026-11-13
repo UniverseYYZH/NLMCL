@@ -11,7 +11,7 @@
 
 NLMCL 是 Minecraft Java 版启动器，已从上游的 Python/Flet 版**重写为 C#/WPF**，功能覆盖上游 v1.0.0 清单 10 项
 （扫描启动、原版+Fabric+Forge+NeoForge、Java 运行时、账号、联机、快照、主题缩放、皮肤、联机扫描），
-并额外做了在线资源、整合包、Mod 管理、崩溃分析、多开等。**测试 768 个全绿（9 跳过）**。
+并额外做了在线资源、整合包、Mod 管理、崩溃分析、多开等。**测试 769 个全绿（9 跳过）**。
 
 仓库：`https://github.com/ZackWatts1145/NLMCL-CSharp`（**私有**）
 
@@ -221,6 +221,7 @@ NLMCL.App (WPF 视图 + 组合根)
 | 微软 client id 是内置公共 id | 可能被吊销 → 所有用户需重新登录。可用设置或 `NLMCL_MS_CLIENT_ID` 覆盖 |
 | AutoModpack 的模组不在 mods 目录 | 它下到 `automodpack/modpacks/<包>/mods`，Mod 管理页看不到，属正常 |
 | PCL ModNet 拉 Modrinth/ForgeCDN 失败 | 已绕开：这两类都用自带 `HttpFileDownloader` |
+| PCL ModNet 拉 Fabric meta / maven 失败 | 已绕开：`FabricLoaderInstaller` 非取消失败时改用自带 `HttpFileDownloader` 直连，仍做 SHA1/大小校验 |
 | 从 Low 完整性目录运行 Forge 时写 `config/fml.toml` 被拒 | 构建产物目录被标 Low IL 的环境问题，不是启动器缺陷；复制到普通 Medium 目录运行即可（`icacls NLMCL.exe` 可查） |
 | 启动器更新只打开下载页 | T5 刻意不静默替换 exe；自动下载/校验/替换尚未做 |
 
@@ -242,7 +243,7 @@ gh release create v1.0.x <assets> --target <完整 40 位 sha> --notes-file note
 
 ## 8. 验证清单（交付前自查）
 
-1. `scripts\test.ps1` 全绿（当前 768 / 跳过 9）
+1. `scripts\test.ps1` 全绿（当前 769 / 跳过 9）
 2. 冒烟打开：本地版本 → 启动与日志 → 联机房间 → 设置 → 版本下载 → 导入资源 → Mod 管理 → 皮肤
    （**每个页面都要点开**，XAML 资源错误只在渲染时暴露）
 3. 启动一个实例，确认 `DataRoot\logs\last-launch.txt` 里有 `--gameDir` 且路径符合预期（默认 `%APPDATA%\NLMCL`，不可写时回退到 exe 同级 `NLMCL-data`）
