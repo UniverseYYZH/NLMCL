@@ -184,7 +184,7 @@ Namespace Global.NLMCL.Core.Pcl.Vb
 
             If Request Is Nothing Then Throw New ArgumentNullException(NameOf(Request))
 
-            Return BuildCommand(
+            Dim argument = BuildCommand(
                 Instance,
                 JavaFolder,
                 JavaVersion,
@@ -198,6 +198,15 @@ Namespace Global.NLMCL.Core.Pcl.Vb
                 WindowWidth:=Request.WindowWidth,
                 WindowHeight:=Request.WindowHeight,
                 Fullscreen:=Request.Fullscreen)
+
+            ' PCL 的参数表把 ${user_type} 写死成 msa；离线账号带的是占位令牌，
+            ' Realms 会把它当 JWT 解析并在日志里刷 SignedJWT 错误。离线账号改用 legacy，
+            ' 正版/外置登录保持 msa。
+            If String.Equals(Request.UserType, "legacy", StringComparison.OrdinalIgnoreCase) Then
+                argument = Regex.Replace(argument, "--userType\s+msa\b", "--userType legacy")
+            End If
+
+            Return argument
         End Function
 
         ''' <summary>
