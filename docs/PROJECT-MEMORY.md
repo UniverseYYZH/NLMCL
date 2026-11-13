@@ -9,7 +9,7 @@
 仓库：D:\Users\zyh\Desktop\NLCL\NLMCL
 代码 HEAD：be74b7c（PCL/原版下载回退加固）
 构建：2026-11-13 21:22 Release
-测试：NLMCL.Tests Total 771 / Failed 0 / Skipped 9
+测试：NLMCL.Tests Total 772 / Failed 0 / Skipped 9
 exe：2,300,416 字节（Release net48）
 schemaVersion：9
 ```
