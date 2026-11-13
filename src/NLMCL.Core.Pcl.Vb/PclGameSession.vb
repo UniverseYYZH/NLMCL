@@ -160,14 +160,9 @@ Namespace Global.NLMCL.Core.Pcl.Vb
 
                     Return PclLaunchCommandBuilder.BuildCommand(
                         instance,
+                        Request,
                         javaHome,
-                        If(Request.JavaVersion, JavaVersion),
-                        UserName:=If(Request.PlayerName, "Player"),
-                        Uuid:=If(Request.PlayerUuid, String.Empty),
-                        AccessToken:=If(Request.AccessToken, "0"),
-                        ServerIp:=Request.ServerAddress,
-                        RamMb:=Request.MaximumMemoryMb,
-                        ExtraJvmArgs:=Request.ExtraJvmArguments)
+                        If(Request.JavaVersion, JavaVersion))
                 End Function)
 
             ' 同 PclGameLauncher：工作目录必须是版本目录（理由见那里的注释）

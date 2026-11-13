@@ -8,6 +8,7 @@
 ' 不复用的是 PCL 的进程监视（Watcher）、崩溃检测、登录页与音乐——那些与 UI 绑定。
 
 Imports System.Diagnostics
+Imports System.Text.RegularExpressions
 Imports System.Threading
 Imports System.Threading.Tasks
 Imports NLMCL.Abstractions
@@ -140,7 +141,63 @@ Namespace Global.NLMCL.Core.Pcl.Vb
             ' 这里按实际目录结构重建 java.library.path。
             argument = FixNativesLibraryPath(argument, GetNativesFolder())
 
+            ' PCL 的现代版本参数表没有 --width/--height/--fullscreen，只有旧版
+            ' minecraftArguments 才拼 ${resolution_*}；因此 1.13+ 实际永远以 854×480
+            ' 启动，实例设置里的窗口大小完全没生效。缺失时显式补上。
+            argument = EnsureWindowArguments(argument, WindowWidth, WindowHeight, Fullscreen)
+
             Return argument
+        End Function
+
+        ''' <summary>补上 PCL 现代参数表缺失的窗口参数；已有则不动，避免重复参数互失效。</summary>
+        Private Shared Function EnsureWindowArguments(
+            Command As String,
+            WindowWidth As Integer,
+            WindowHeight As Integer,
+            Fullscreen As Boolean) As String
+
+            If String.IsNullOrEmpty(Command) Then Return Command
+
+            If Fullscreen Then
+                If Not Regex.IsMatch(Command, "(^|\s)--fullscreen(\s|$)") Then
+                    Return Command & " --fullscreen"
+                End If
+                Return Command
+            End If
+
+            If WindowWidth <= 0 OrElse WindowHeight <= 0 Then Return Command
+            If Regex.IsMatch(Command, "(^|\s)--width(\s|$)") Then Return Command
+
+            Return Command & " --width " & WindowWidth & " --height " & WindowHeight
+        End Function
+
+        ''' <summary>
+        ''' 从启动请求生成完整命令行。所有入口都必须走这里：
+        ''' 窗口大小、全屏和额外游戏参数曾经只在发射后不管的入口传，Session 入口漏掉，
+        ''' 导致实例设置里的 1280×720 实际永远以 854×480 启动。
+        ''' </summary>
+        Public Shared Function BuildCommand(
+            Instance As McInstance,
+            Request As LaunchRequest,
+            JavaFolder As String,
+            JavaVersion As Version) As String
+
+            If Request Is Nothing Then Throw New ArgumentNullException(NameOf(Request))
+
+            Return BuildCommand(
+                Instance,
+                JavaFolder,
+                JavaVersion,
+                If(Request.PlayerName, "Player"),
+                If(Request.PlayerUuid, String.Empty),
+                If(Request.AccessToken, "0"),
+                ServerIp:=Request.ServerAddress,
+                ExtraGameArgs:=Request.ExtraGameArguments,
+                RamMb:=Request.MaximumMemoryMb,
+                ExtraJvmArgs:=Request.ExtraJvmArguments,
+                WindowWidth:=Request.WindowWidth,
+                WindowHeight:=Request.WindowHeight,
+                Fullscreen:=Request.Fullscreen)
         End Function
 
         ''' <summary>
@@ -363,18 +420,9 @@ Namespace Global.NLMCL.Core.Pcl.Vb
 
                     Return PclLaunchCommandBuilder.BuildCommand(
                         instance,
+                        Request,
                         javaHome,
-                        If(Request.JavaVersion, JavaVersion),
-                        UserName:=If(Request.PlayerName, "Player"),
-                        Uuid:=If(Request.PlayerUuid, String.Empty),
-                        AccessToken:=If(Request.AccessToken, "0"),
-                        ServerIp:=Request.ServerAddress,
-                        RamMb:=Request.MaximumMemoryMb,
-                        ExtraJvmArgs:=Request.ExtraJvmArguments,
-                        ExtraGameArgs:=Request.ExtraGameArguments,
-                        WindowWidth:=Request.WindowWidth,
-                        WindowHeight:=Request.WindowHeight,
-                        Fullscreen:=Request.Fullscreen)
+                        If(Request.JavaVersion, JavaVersion))
                 End Function)
 
             ' 工作目录必须是**版本目录**（PCL 的 PathIndie），不是 .minecraft 根：
