@@ -1,7 +1,7 @@
 # 交接文档（Handover）
 
 > 写给接手的人：这份文档说明**项目现在到哪一步、怎么跑、还剩什么、哪些坑别踩**。
-> 最后更新：2026-11-13（代码 HEAD `1f2ba58`；本地补充 `FIX-35` / `FIX-36` / `FIX-37` / `FIX-38` / `FIX-39` / `FIX-40` / `FIX-41` / `FIX-42` / `FIX-43` / `FIX-44` / `FIX-45` / `FIX-46` / `FIX-47` / `FIX-48` / `FIX-49` / `FIX-50` / `FIX-51` / `FIX-52` / `FIX-53` / `FIX-54` / `FIX-55` / `FIX-56` / `FIX-57` / `FIX-58` / `FIX-59` / `FIX-60` / `FIX-61` / `FIX-62` / `FIX-63` / `FIX-64` / `FIX-65` / `FIX-66` / `FIX-67` / `FIX-68` / `FIX-69` / `FIX-70` / `FIX-71` / `FIX-72` / `FIX-73` / `FIX-74` / `FIX-75` / `FIX-76` / `FIX-77` / `FIX-78` / `FIX-79` / `FIX-80` / `FIX-81` / `FIX-82` / `FIX-83` / `FIX-84` / `FIX-85` / `FIX-86` / `FIX-87` / `FIX-88` / `FIX-89` / `FIX-90` / `FIX-91` / `FIX-92` / `FIX-93` / `FIX-94` / `FIX-95` / `FIX-96` / `FIX-97`）
+> 最后更新：2026-11-14（代码 HEAD `be74b7c`；本地补充 `FIX-35` / `FIX-36` / `FIX-37` / `FIX-38` / `FIX-39` / `FIX-40` / `FIX-41` / `FIX-42` / `FIX-43` / `FIX-44` / `FIX-45` / `FIX-46` / `FIX-47` / `FIX-48` / `FIX-49` / `FIX-50` / `FIX-51` / `FIX-52` / `FIX-53` / `FIX-54` / `FIX-55` / `FIX-56` / `FIX-57` / `FIX-58` / `FIX-59` / `FIX-60` / `FIX-61` / `FIX-62` / `FIX-63` / `FIX-64` / `FIX-65` / `FIX-66` / `FIX-67` / `FIX-68` / `FIX-69` / `FIX-70` / `FIX-71` / `FIX-72` / `FIX-73` / `FIX-74` / `FIX-75` / `FIX-76` / `FIX-77` / `FIX-78` / `FIX-79` / `FIX-80` / `FIX-81` / `FIX-82` / `FIX-83` / `FIX-84` / `FIX-85` / `FIX-86` / `FIX-87` / `FIX-88` / `FIX-89` / `FIX-90` / `FIX-91` / `FIX-92` / `FIX-93` / `FIX-94` / `FIX-95` / `FIX-96` / `FIX-97`）
 
 > 续接先读：[PROJECT-MEMORY.md](PROJECT-MEMORY.md)
 
