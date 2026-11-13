@@ -1,4 +1,4 @@
-﻿# 交接文档（Handover）
+# 交接文档（Handover）
 
 > 写给接手的人：这份文档说明**项目现在到哪一步、怎么跑、还剩什么、哪些坑别踩**。
 > 最后更新：2026-11-14（代码 HEAD `e6b4287`；本地补充 `FIX-35` / `FIX-36` / `FIX-37` / `FIX-38` / `FIX-39` / `FIX-40` / `FIX-41` / `FIX-42` / `FIX-43` / `FIX-44` / `FIX-45` / `FIX-46` / `FIX-47` / `FIX-48` / `FIX-49` / `FIX-50` / `FIX-51` / `FIX-52` / `FIX-53` / `FIX-54` / `FIX-55` / `FIX-56` / `FIX-57` / `FIX-58` / `FIX-59` / `FIX-60` / `FIX-61` / `FIX-62` / `FIX-63` / `FIX-64` / `FIX-65` / `FIX-66` / `FIX-67` / `FIX-68` / `FIX-69` / `FIX-70` / `FIX-71` / `FIX-72` / `FIX-73` / `FIX-74` / `FIX-75` / `FIX-76` / `FIX-77` / `FIX-78` / `FIX-79` / `FIX-80` / `FIX-81` / `FIX-82` / `FIX-83` / `FIX-84` / `FIX-85` / `FIX-86` / `FIX-87` / `FIX-88` / `FIX-89` / `FIX-90` / `FIX-91` / `FIX-92` / `FIX-93` / `FIX-94` / `FIX-95` / `FIX-96` / `FIX-97`）
@@ -11,7 +11,7 @@
 
 NLMCL 是 Minecraft Java 版启动器，已从上游的 Python/Flet 版**重写为 C#/WPF**，功能覆盖上游 v1.0.0 清单 10 项
 （扫描启动、原版+Fabric+Forge+NeoForge、Java 运行时、账号、联机、快照、主题缩放、皮肤、联机扫描），
-并额外做了在线资源、整合包、Mod 管理、崩溃分析、多开等。**测试 775 个全绿（9 跳过）**。
+并额外做了在线资源、整合包、Mod 管理、崩溃分析、多开等。**测试 776 个全绿（9 跳过）**。
 
 仓库：`https://github.com/ZackWatts1145/NLMCL-CSharp`（**私有**）
 
@@ -244,7 +244,7 @@ gh release create v1.0.x <assets> --target <完整 40 位 sha> --notes-file note
 
 ## 8. 验证清单（交付前自查）
 
-1. `scripts\test.ps1` 全绿（当前 775 / 跳过 9）
+1. `scripts\test.ps1` 全绿（当前 776 / 跳过 9）
 2. 冒烟打开：本地版本 → 启动与日志 → 联机房间 → 设置 → 版本下载 → 导入资源 → Mod 管理 → 皮肤
    （**每个页面都要点开**，XAML 资源错误只在渲染时暴露）
 3. 启动一个实例，确认 `DataRoot\logs\last-launch.txt` 里有 `--gameDir` 且路径符合预期（默认 `%APPDATA%\NLMCL`，不可写时回退到 exe 同级 `NLMCL-data`）

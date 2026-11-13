@@ -1,4 +1,4 @@
-﻿# 项目记忆（巩固上下文）
+# 项目记忆（巩固上下文）
 
 > 更新：2026-11-13 21:30
 > 用途：交接/续接时先读本页，避免重复试错。详细历史见 `HANDOVER.md` 与 `FIX-*`。
@@ -9,7 +9,7 @@
 仓库：D:\Users\zyh\Desktop\NLCL\NLMCL
 代码 HEAD：e6b4287（资源页目录上下文修复）
 构建：2026-11-13 21:22 Release
-测试：NLMCL.Tests Total 775 / Failed 0 / Skipped 9
+测试：NLMCL.Tests Total 776 / Failed 0 / Skipped 9
 exe：2,300,416 字节（Release net48）
 schemaVersion：9
 ```
