@@ -67,10 +67,6 @@ function Test-GameDirectoryWrite {
     $fullPath = $Path
 
     try {
-        if (-not (Test-Path -LiteralPath $Path -PathType Container)) {
-            New-Item -ItemType Directory -Path $Path -Force | Out-Null
-            $created = $true
-        }
         $fullPath = (Get-Item -LiteralPath $Path).FullName
 
         $probe = Join-Path $fullPath ('.nlmcl-write-probe-' + [Guid]::NewGuid().ToString('N') + '.tmp')
@@ -112,7 +108,7 @@ if ($processLevel -ne 'Medium' -and -not $AllowNonMedium) {
 
 if ($FilePath) {
     if (-not (Test-Path -LiteralPath $FilePath)) {
-        Write-Error "File not found: $FilePath"
+        Write-Host "File not found: $FilePath" -ForegroundColor Red
         exit 3
     }
 
@@ -124,6 +120,11 @@ if ($FilePath) {
 }
 
 if ($GameDirectory) {
+    if (-not (Test-Path -LiteralPath $GameDirectory -PathType Container)) {
+        Write-Host "Game directory not found: $GameDirectory" -ForegroundColor Red
+        exit 3
+    }
+
     $probe = Test-GameDirectoryWrite $GameDirectory
     if ($probe.Success) {
         Write-Host ("Write probe       : OK  ({0})" -f $probe.Path) -ForegroundColor Green
