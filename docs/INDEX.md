@@ -24,6 +24,7 @@
 | [../README.md](../README.md) | 构建、测试、运行 |
 | [RELEASE-RUNBOOK.md](RELEASE-RUNBOOK.md) | **Medium/Release 验收运行手册**：Low 完整性、写探针、构建命令、常见失败 |
 | [ACCEPTANCE-2026-11-14.md](ACCEPTANCE-2026-11-14.md) | **S2 全链路真实验收记录**：Forge/NeoForge、安全模式、整合包更新/回滚、诊断包、协议、Low 警告 |
+| [REVIEW-REQUEST-2026-11-14.md](REVIEW-REQUEST-2026-11-14.md) | **独立评审包**：提交范围、789 测试基线、Medium 证据、风险清单、评审提示词 |
 | [FIX-1-LAUNCH.md](FIX-1-LAUNCH.md) | 启动链路；**§11 运行位置限制（必须复制到工作区外）** |
 | [PACKAGING.md](PACKAGING.md) | 单文件发布（Costura） |
 
