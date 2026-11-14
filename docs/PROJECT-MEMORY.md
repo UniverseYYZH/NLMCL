@@ -9,7 +9,7 @@
 仓库：D:\Users\zyh\Desktop\NLCL\NLMCL
 代码 HEAD：e6b4287（资源页目录上下文修复）
 构建：2026-11-13 21:22 Release
-测试：NLMCL.Tests Total 791 / Failed 0 / Skipped 9
+测试：NLMCL.Tests Total 792 / Failed 0 / Skipped 9
 exe：2,300,416 字节（Release net48）
 schemaVersion：9
 ```
