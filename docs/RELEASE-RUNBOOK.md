@@ -85,7 +85,7 @@ Windows 对**默认 Medium** 文件通常不打印 `Mandatory Label` 行；只�
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test.ps1
 ```
 
-该脚本强制使用 xunit 控制台 runner（VSTest 适配器在 net48 下会失败），Win10/11 自带 Windows PowerShell 5.1 可直接运行。通过标准是 `Total: 780, Failed: 0, Skipped: 9`。
+该脚本强制使用 xunit 控制台 runner（VSTest 适配器在 net48 下会失败），Win10/11 自带 Windows PowerShell 5.1 可直接运行。通过标准是 `Total: 784, Failed: 0, Skipped: 9`。
 
 ## 4. 单独检查完整性 / 写权限
 
@@ -181,7 +181,7 @@ Medium 进程没有 `SeRelabelPrivilege`，不能把已有 Low 文件“抬”�
 - [x] `NLMCL.exe` 报告 Medium。
 - [x] `E:\NLMCL-game\.minecraft` 写探针通过。
 - [x] smoke 窗口标题可读。
-- [x] full tests 780 / 0 failed / 9 skipped。
+- [x] full tests 784 / 0 failed / 9 skipped。
 - [x] Release 0 errors。
 - [ ] 真实 Forge / 安全模式 / 整合包导入 —— 由 S2 验收，本手册不代替。
 
