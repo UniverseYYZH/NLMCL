@@ -2,7 +2,7 @@
 
 > **来源声明**
 >
-> - **原项目**：[UniverseYYZH/NLMCL](https://github.com/UniverseYYZH/NLMCL)（作者 **UniverseYYZH**，
+> - **原项目**：[UniverseYYZH/NLMCL-Old](https://github.com/UniverseYYZH/NLMCL-Old)（作者 **UniverseYYZH**，
 >   Python + Flet 实现，v1.0.0）。本仓库是该项目的 **C#/WPF 重写**，经原作者允许后建立。
 >   旧实现的源码作为对照物保留在 [`legacy/`](legacy/)，对应 v1.0.0 发布版本。
 > - **后端依赖**：[PCL（Plain Craft Launcher）](https://github.com/Meloong-Git/PCL)，作者 Meloong-Git
