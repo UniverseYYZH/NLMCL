@@ -2,9 +2,9 @@
 
 Minecraft Java 版启动器（Windows / .NET Framework 4.8 / WPF）。
 
-本仓库是 **NLMCL 的当前主仓库**，作者 **UniverseYYZH**。
+本仓库是 **NLMCL 的当前主仓库**，现由 **UniverseYYZH** 维护。
 
-项目最初使用 Python + Flet 实现，v1.0.0 旧仓库已迁至：
+项目最初由 **ZackWatts1145** 创建并交接给 UniverseYYZH；早期 Python + Flet 实现（v1.0.0）已归档至：
 
 **[UniverseYYZH/NLMCL-Old](https://github.com/UniverseYYZH/NLMCL-Old)**
 
@@ -89,8 +89,8 @@ legacy/                   旧的 Python + Flet 实现（迁移对照物，勿删
 
 ## 来源与第三方
 
-- **NLMCL**：由 **UniverseYYZH** 创建和维护；本仓库是当前主仓库。
-- **NLMCL-Old**：项目旧版（Python + Flet，v1.0.0）保留在 [UniverseYYZH/NLMCL-Old](https://github.com/UniverseYYZH/NLMCL-Old)。
+- **NLMCL**：最初由 **ZackWatts1145** 创建，后交接给 **UniverseYYZH** 维护；本仓库是当前主仓库。
+- **NLMCL-Old**：项目旧版（Python + Flet，v1.0.0，最初由 ZackWatts1145 创建）归档在 [UniverseYYZH/NLMCL-Old](https://github.com/UniverseYYZH/NLMCL-Old)。
 - **PCL（Plain Craft Launcher）**：作者 Meloong-Git 及社区贡献者。部分源码以 vendor 形式位于 `src/NLMCL.Core.Pcl.Vb/Vendor/`，按《PCL 分发有限许可》**仅限私人范围内使用，不对外分发**；许可原文见 [PCL/LICENCE](https://github.com/Meloong-Git/PCL/blob/main/LICENCE)。本仓库不因包含 vendor 代码而授予任何再分发权。
 - **MeloongCore**：Apache-2.0，见 [third_party/MeloongCore](third_party/MeloongCore)。
 - 其余 NuGet 依赖见 `Directory.Packages.props`。
