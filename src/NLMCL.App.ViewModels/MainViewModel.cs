@@ -377,6 +377,27 @@ namespace NLMCL.App.ViewModels
         /// </summary>
         partial void OnCurrentGameDirectoryChanged(string value)
         {
+            // 跨目录点选时，SelectVersion 会在切换目录后设置新选择。这里只取消旧实例。
+            if (SelectedVersion is VersionItem previous
+                && !string.Equals(previous.GameDirectory, value, StringComparison.OrdinalIgnoreCase))
+            {
+                previous.IsSelected = false;
+                SelectedVersion = null;
+                HasSelection = false;
+                Console.VersionId = string.Empty;
+                CancelProxyPreflightDebounce();
+                _ = RefreshLaunchPreflightAsync();
+                NotifyMultiInstanceStateChanged();
+
+                _availableModpackUpdate = null;
+                _lastModpackBackup = null;
+                _lastModpackBackupFolder = null;
+                ModpackUpdateMessage = string.Empty;
+                OnPropertyChanged(nameof(HasModpackUpdateAvailable));
+                OnPropertyChanged(nameof(CanApplyModpackUpdate));
+                OnPropertyChanged(nameof(HasModpackBackup));
+            }
+
             Console.GameDirectory = value;
             Download.TargetDirectory = value;
             OnPropertyChanged(nameof(GameDirectoryStatusText));
