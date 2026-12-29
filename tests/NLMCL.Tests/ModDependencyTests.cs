@@ -111,8 +111,80 @@ namespace NLMCL.Tests
             finally { Directory.Delete(root, true); }
         }
 
+        [Theory]
+        [InlineData("forge", "mandatory=true")]
+        [InlineData("neoforge", "type='required'")]
+        public async Task Toml_reports_only_client_requirements_and_repairs_known_projects(string loader, string required)
+        {
+            string root = NewDirectory();
+            try
+            {
+                string dir = Directory.CreateDirectory(Path.Combine(root, "mods")).FullName;
+                void Jar(string id, string extra = "")
+                {
+                    using var zip = ZipFile.Open(Path.Combine(dir, id + ".jar"), ZipArchiveMode.Create);
+                    var path = loader == "forge" ? "META-INF/mods.toml" : "META-INF/neoforge.mods.toml";
+                    using var writer = new StreamWriter(zip.CreateEntry(path).Open());
+                    writer.WriteLine("[[mods]]\nmodId='" + id + "'\ndisplayName=\"" + id + "\"\n" + extra);
+                }
+                string Block(string id, string flags) =>
+                    "[[dependencies.demo]]\nmodId='" + id + "' # comment\n" + flags + "\n";
+                Jar("present");
+                Jar("demo", "description='''\n" + Block("example", required) + "'''\n"
+                    + string.Concat(new[] { "minecraft", "java", "forge", "neoforge", "loader", "javafml",
+                        "present", "architectury", "architectury" }.Select(id => Block(id, required)))
+                    + Block("server", required + "\nside='SERVER'")
+                    + Block("optional", "mandatory=false") + Block("extra", "type='optional'")
+                    + Block("conflict", "type='incompatible'")
+                    + "[[dependencies.other]]\nmodId='foreign'\n" + required);
+                var source = new Source(loader);
+                var vm = new ModsViewModel(new ModManager(), catalog: source, installer: source, dialogs: source);
+                vm.SetInstance(dir, "Pack", "1.21.1", loader);
+                var demo = vm.Mods.Single(m => m.ModId == "demo");
+                Assert.Equal(loader, demo.Loader);
+                Assert.Equal(new[] { "architectury" }, demo.MissingDependencies);
+                await vm.InstallMissingAsync(demo);
+                Assert.Equal(new[] { "architectury.jar" }, source.Installed);
+                Assert.All(vm.Mods, m => Assert.False(m.HasMissingDependencies));
+
+                Jar("another", "[[dependencies.another]]\nmodId='private_lib'\n" + required);
+                await vm.RefreshAsync();
+                await vm.InstallMissingAsync(vm.Mods.Single(m => m.ModId == "another"));
+                foreach (string hint in new[] { "another", "private_lib", loader, "1.21.1", "导入资源" })
+                    Assert.Contains(hint, vm.StatusText);
+                Assert.Equal(1, source.Lookups);
+                Assert.Single(source.Installed);
+            }
+            finally { Directory.Delete(root, true); }
+        }
+
+        [Fact]
+        public async Task Switching_instance_during_resolution_prevents_confirmation_and_install()
+        {
+            string root = NewDirectory();
+            try
+            {
+                string dir = Directory.CreateDirectory(Path.Combine(root, "mods")).FullName;
+                string other = Directory.CreateDirectory(Path.Combine(root, "other", "mods")).FullName;
+                WriteJar(Path.Combine(dir, "demo.jar"), "demo", ("architectury", "*"));
+                var source = new Source("fabric");
+                var vm = new ModsViewModel(new ModManager(), catalog: source, installer: source, dialogs: source);
+                vm.SetInstance(dir, "Pack", "1.21.1", "fabric");
+                source.OnLookup = () => vm.SetInstance(other, "Other", "1.21.1", "fabric");
+                await vm.InstallMissingAsync(Assert.Single(vm.Mods));
+                Assert.Equal("Other", vm.InstanceText);
+                Assert.Empty(source.Preview);
+                Assert.Empty(source.Installed);
+                Assert.Empty(vm.Mods);
+                Assert.False(vm.IsBusy);
+            }
+            finally { Directory.Delete(root, true); }
+        }
+
         private sealed class Source(string mode) : IResourceCatalog, IResourceInstaller, IDialogService
         {
+            public Action? OnLookup;
+            public int Lookups;
             public readonly List<string> Installed = new List<string>();
             public string Preview = string.Empty;
             public bool Confirm(string title, string message)
@@ -126,7 +198,18 @@ namespace NLMCL.Tests
             public Task<IReadOnlyList<ResourceFile>> GetFilesAsync(string projectId, ResourceKind kind,
                 string? gameVersion, string? loader, CancellationToken token)
             {
+                Lookups++;
+                OnLookup?.Invoke();
                 Assert.Equal("1.21.1", gameVersion);
+                if (projectId == "lhGA9TYQ")
+                {
+                    Assert.Equal(mode, loader);
+                    return Task.FromResult<IReadOnlyList<ResourceFile>>(new[]
+                    {
+                        new ResourceFile("architectury.jar", "https://example.invalid/file", 1, "1",
+                            new[] { "1.21.1" }, mode)
+                    });
+                }
                 Assert.Equal("fabric", loader);
                 Assert.Contains(projectId, new[] { "P7dR8mSH", "child" });
                 bool api = projectId == "P7dR8mSH";
@@ -141,7 +224,14 @@ namespace NLMCL.Tests
                 Assert.Contains(file.Name, Preview);
                 if (mode == "failure") throw new IOException("下载失败");
                 string path = Path.Combine(minecraftDirectory, "mods", file.Name);
-                WriteJar(path, Path.GetFileNameWithoutExtension(file.Name), ("minecraft", "*"));
+                if (file.Name == "architectury.jar" && mode != "fabric")
+                {
+                    using var zip = ZipFile.Open(path, ZipArchiveMode.Create);
+                    string metadata = mode == "forge" ? "META-INF/mods.toml" : "META-INF/neoforge.mods.toml";
+                    using var writer = new StreamWriter(zip.CreateEntry(metadata).Open());
+                    writer.WriteLine("[[mods]]\nmodId=\"architectury\"");
+                }
+                else WriteJar(path, Path.GetFileNameWithoutExtension(file.Name), ("minecraft", "*"));
                 Installed.Add(file.Name);
                 return Task.FromResult(path);
             }

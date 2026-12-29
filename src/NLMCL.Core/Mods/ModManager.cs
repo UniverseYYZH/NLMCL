@@ -168,13 +168,14 @@ namespace NLMCL.Core.Mods
         /// <summary>这些 id 由加载器/游戏本身提供，不该算"缺失前置"。</summary>
         private static readonly string[] IgnorableDependencies =
         {
-            "minecraft", "java", "fabricloader", "fabric-loader", "forge", "neoforge", "quilt_loader"
+            "minecraft", "java", "fabricloader", "fabric-loader", "forge", "neoforge", "quilt_loader",
+            "loader", "fml", "javafml", "lowcodefml"
         };
 
         private static bool IsIgnorableDependency(string id)
             => IgnorableDependencies.Contains(id, StringComparer.OrdinalIgnoreCase);
 
-        /// <summary>读取模组声明的前置 id（目前覆盖 Fabric 的 depends）。</summary>
+        /// <summary>读取 Fabric、Forge 和 NeoForge 声明的必需前置 id。</summary>
         internal static IReadOnlyList<string> ReadDeclaredDependencies(ModEntry entry)
         {
             List<string> result = new List<string>();
@@ -183,25 +184,42 @@ namespace NLMCL.Core.Mods
             {
                 using (ZipArchive archive = ZipFile.OpenRead(entry.FilePath))
                 {
-                    ZipArchiveEntry? file = archive.Entries.FirstOrDefault(
+                    ZipArchiveEntry? json = archive.Entries.FirstOrDefault(
                         item => string.Equals(item.FullName, "fabric.mod.json", StringComparison.OrdinalIgnoreCase));
 
-                    if (file == null)
+                    if (json != null)
                     {
-                        return result;
+                        using (Stream stream = json.Open())
+                        using (StreamReader reader = new StreamReader(stream))
+                        {
+                            JObject root = JObject.Parse(reader.ReadToEnd());
+
+                            if (root["depends"] is JObject depends)
+                            {
+                                foreach (JProperty property in depends.Properties())
+                                {
+                                    AddDependency(result, property.Name);
+                                }
+                            }
+                        }
                     }
 
-                    using (Stream stream = file.Open())
-                    using (StreamReader reader = new StreamReader(stream))
+                    else if (entry.Loader == "forge" || entry.Loader == "neoforge")
                     {
-                        JObject root = JObject.Parse(reader.ReadToEnd());
-
-                        if (root["depends"] is JObject depends)
+                        string name = entry.Loader == "forge" ? "META-INF/mods.toml" : "META-INF/neoforge.mods.toml";
+                        var file = archive.Entries.First(f => f.FullName.Equals(name, StringComparison.OrdinalIgnoreCase));
+                        using var reader = new StreamReader(file.Open());
+                        foreach (var (section, fields) in TomlSections(reader))
                         {
-                            foreach (JProperty property in depends.Properties())
-                            {
-                                result.Add(property.Name);
-                            }
+                            if (section != "dependencies." + entry.ModId || string.IsNullOrEmpty(entry.ModId)) continue;
+                            fields.TryGetValue("side", out var side);
+                            fields.TryGetValue("type", out var type);
+                            fields.TryGetValue("mandatory", out var mandatory);
+                            if (side != null && side != "CLIENT" && side != "BOTH") continue;
+                            if (type != null && type != "required" || mandatory != null && mandatory != "true") continue;
+                            // NeoForge 的 type 默认为 required，Forge 必须显式声明 mandatory。
+                            if (entry.Loader == "forge" && mandatory != "true") continue;
+                            if (fields.TryGetValue("modId", out var id)) AddDependency(result, id);
                         }
                     }
                 }
@@ -212,6 +230,53 @@ namespace NLMCL.Core.Mods
             }
 
             return result;
+        }
+
+        private static void AddDependency(List<string> result, string id)
+        {
+            if (!string.IsNullOrWhiteSpace(id)
+                && !IsIgnorableDependency(id.Trim())
+                && !result.Contains(id.Trim(), StringComparer.OrdinalIgnoreCase))
+            {
+                result.Add(id.Trim());
+            }
+        }
+
+        // 只读取数组表中的简单字段，描述文本里的示例、注释和其它表均不参与依赖判定。
+        private static IEnumerable<(string, Dictionary<string, string>)> TomlSections(TextReader reader)
+        {
+            string section = string.Empty;
+            var fields = new Dictionary<string, string>();
+            string? delimiter = null;
+            string? raw;
+            while ((raw = reader.ReadLine()) != null)
+            {
+                string line = raw.Trim();
+                if (delimiter != null)
+                {
+                    if (line.Contains(delimiter)) delimiter = null;
+                    continue;
+                }
+                if (line.StartsWith("[", StringComparison.Ordinal))
+                {
+                    if (section.Length > 0) yield return (section, fields);
+                    fields = new Dictionary<string, string>();
+                    section = Match(line, @"^\[\[\s*([\w.-]+)\s*\]\]\s*(?:#.*)?$") ?? string.Empty;
+                    continue;
+                }
+                if (line.StartsWith("#", StringComparison.Ordinal)) continue;
+                int split = line.IndexOf('=');
+                if (split < 1) continue;
+                string value = line.Substring(split + 1).TrimStart();
+                if (value.StartsWith("'''", StringComparison.Ordinal) || value.StartsWith("\"\"\"", StringComparison.Ordinal))
+                {
+                    if (!value.Substring(3).Contains(value.Substring(0, 3))) delimiter = value.Substring(0, 3);
+                    continue;
+                }
+                string key = line.Substring(0, split).Trim();
+                fields[key] = Match(value, @"^[""']?([\w.-]+)[""']?\s*(?:#.*)?$") ?? string.Empty;
+            }
+            if (section.Length > 0) yield return (section, fields);
         }
 
         internal static void ReadMetadata(ModEntry entry)
@@ -225,7 +290,8 @@ namespace NLMCL.Core.Mods
                         return;
                     }
 
-                    if (TryReadToml(archive, "META-INF/mods.toml", entry, "forge"))
+                    if (TryReadToml(archive, "META-INF/neoforge.mods.toml", entry, "neoforge")
+                        || TryReadToml(archive, "META-INF/mods.toml", entry, "forge"))
                     {
                         return;
                     }
@@ -308,6 +374,13 @@ namespace NLMCL.Core.Mods
                 }
 
                 string? version = Match(text, "version\\s*=\\s*\"([^\"]+)\"");
+
+                foreach (var (section, fields) in TomlSections(new StringReader(text)))
+                {
+                    if (section != "mods" || !fields.TryGetValue("modId", out var id)) continue;
+                    entry.ModId = id;
+                    break;
+                }
 
                 if (!string.IsNullOrWhiteSpace(version) && version!.IndexOf("${", StringComparison.Ordinal) < 0)
                 {

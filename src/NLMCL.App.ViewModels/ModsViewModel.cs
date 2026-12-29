@@ -75,15 +75,19 @@ namespace NLMCL.App.ViewModels
             if (_dependencies == null || _dialogs == null || string.IsNullOrWhiteSpace(game)
                 || string.IsNullOrWhiteSpace(loader))
             {
-                StatusText = "请先选中已识别游戏版本和加载器的实例，再在「导入资源」查找前置。";
+                StatusText = entry.DisplayName + " 需要 " + string.Join("、", entry.MissingDependencies)
+                    + "。请确认实例的游戏版本和加载器，再在「导入资源」搜索并手动补装。";
                 return;
             }
-            // Fabric mod ID 与 Modrinth slug 并无通用对应关系。仅接受已核实的映射。
+            // 本地 mod ID 不等同于 Modrinth slug。只使用明确的项目 ID，版本仍按实例筛选。
             var references = new List<ResourceDependency>();
             var unresolved = new List<string>();
             foreach (string id in entry.MissingDependencies)
             {
-                if (id == "fabric-api") references.Add(new ResourceDependency("P7dR8mSH", null, "required"));
+                if (id == "fabric-api" && loader == "fabric")
+                    references.Add(new ResourceDependency("P7dR8mSH", null, "required"));
+                else if (id == "architectury" && (loader == "fabric" || loader == "forge" || loader == "neoforge"))
+                    references.Add(new ResourceDependency("lhGA9TYQ", null, "required"));
                 else unresolved.Add(id);
             }
             string guide = unresolved.Count == 0 ? string.Empty : entry.DisplayName + " 需要 "
@@ -97,7 +101,8 @@ namespace NLMCL.App.ViewModels
                 StatusText = "正在查找 " + entry.DisplayName + " 的兼容前置…";
                 var plan = await _dependencies.PlanAsync(references, game, loader,
                     new HashSet<string>(StringComparer.OrdinalIgnoreCase), CancellationToken.None);
-                if (!string.Equals(directory, _modsDirectory, StringComparison.OrdinalIgnoreCase))
+                if (!Mods.Contains(entry) || game != _gameVersion || loader != _loader.ToLowerInvariant()
+                    || !string.Equals(directory, _modsDirectory, StringComparison.OrdinalIgnoreCase))
                     return;
                 if (!_dialogs.Confirm("补装前置", "为「" + InstanceText + "」的 " + entry.DisplayName
                     + " 安装以下 " + game + " / " + loader + " 前置：\n"
