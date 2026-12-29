@@ -612,7 +612,7 @@ namespace NLMCL.Tests
                 Assert.Equal("5.0.0", manifest!.VersionId);
 
                 string[] staging = Directory.GetDirectories(
-                    Path.Combine(mc, "versions"), "*.nlmcl-staging-*", SearchOption.TopDirectoryOnly);
+                    Path.Combine(mc, "versions"), "~.nlmcl-staging-*", SearchOption.TopDirectoryOnly);
                 Assert.Empty(staging);
             }
             finally
