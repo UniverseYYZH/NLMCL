@@ -111,51 +111,80 @@ namespace NLMCL.Core.Instances
             }
         }
 
-        private static string Import(string packageZip, string versionsDirectory, CancellationToken cancellationToken)
+        internal Action? ImportEntryExtracted { get; set; }
+
+        private string Import(string packageZip, string versionsDirectory, CancellationToken cancellationToken)
         {
             if (string.IsNullOrWhiteSpace(packageZip) || !File.Exists(packageZip))
             {
                 throw new FileNotFoundException("实例包不存在：" + packageZip);
             }
 
-            string versions = Path.GetFullPath(versionsDirectory);
-            Directory.CreateDirectory(versions);
-
-            using (var archive = ZipFile.OpenRead(packageZip))
+            DirectoryInfo versions = Directory.CreateDirectory(Path.GetFullPath(versionsDirectory));
+            string parent = versions.Parent?.FullName ?? throw new ArgumentException("版本目录不能是磁盘根目录。", nameof(versionsDirectory));
+            string staging = Path.Combine(parent, ".nlmcl-import-" + Guid.NewGuid().ToString("N"));
+            string target;
+            Directory.CreateDirectory(staging);
+            try
             {
-                PackageManifest manifest = ReadManifest(archive, packageZip);
-                string sourceFolder = SanitizeName(string.IsNullOrWhiteSpace(manifest.SourceFolder) ? manifest.Name : manifest.SourceFolder);
-                string targetName = SanitizeName(string.IsNullOrWhiteSpace(manifest.Name) ? sourceFolder : manifest.Name);
-                string target = MakeUniqueTarget(versions, targetName);
-                string targetFull = Path.GetFullPath(target);
-
-                foreach (ZipArchiveEntry entry in archive.Entries)
+                using (var archive = ZipFile.OpenRead(packageZip))
                 {
+                    PackageManifest manifest = ReadManifest(archive, packageZip);
+                    string sourceFolder = SanitizeName(string.IsNullOrWhiteSpace(manifest.SourceFolder) ? manifest.Name : manifest.SourceFolder);
+                    string targetName = SanitizeName(string.IsNullOrWhiteSpace(manifest.Name) ? sourceFolder : manifest.Name);
+                    target = MakeUniqueTarget(versions.FullName, targetName);
+                    ExtractImport(archive, staging, cancellationToken);
                     cancellationToken.ThrowIfCancellationRequested();
-                    if (string.Equals(entry.FullName, ManifestName, StringComparison.OrdinalIgnoreCase) ||
-                        string.IsNullOrEmpty(entry.Name))
-                    {
-                        continue;
-                    }
 
-                    string relative = entry.FullName.Replace('/', Path.DirectorySeparatorChar).Replace('\\', Path.DirectorySeparatorChar);
-                    string full = Path.GetFullPath(Path.Combine(targetFull, relative));
-                    if (!IsInside(full, targetFull))
+                    string actualName = Path.GetFileName(target);
+                    if (!RenameVersionJson(staging, sourceFolder, actualName)
+                        || !File.Exists(Path.Combine(staging, actualName + ".json")))
                     {
-                        throw new InvalidDataException("实例包包含非法路径：" + entry.FullName);
+                        throw new InvalidDataException("实例包缺少版本 JSON：" + sourceFolder + ".json");
                     }
-
-                    string? directory = Path.GetDirectoryName(full);
-                    if (!string.IsNullOrWhiteSpace(directory))
-                    {
-                        Directory.CreateDirectory(directory);
-                    }
-
-                    entry.ExtractToFile(full, overwrite: true);
                 }
 
-                RenameVersionJson(targetFull, sourceFolder, Path.GetFileName(targetFull));
-                return targetFull;
+                cancellationToken.ThrowIfCancellationRequested();
+                Directory.Move(staging, target);
+                return target;
+            }
+            catch (JsonException ex)
+            {
+                throw new InvalidDataException("实例包清单或版本 JSON 无法解析。", ex);
+            }
+            finally
+            {
+                if (Directory.Exists(staging))
+                    Directory.Delete(staging, recursive: true);
+            }
+        }
+
+        private void ExtractImport(ZipArchive archive, string targetFull, CancellationToken cancellationToken)
+        {
+            foreach (ZipArchiveEntry entry in archive.Entries)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (string.Equals(entry.FullName, ManifestName, StringComparison.OrdinalIgnoreCase) ||
+                    string.IsNullOrEmpty(entry.Name))
+                {
+                    continue;
+                }
+
+                string relative = entry.FullName.Replace('/', Path.DirectorySeparatorChar).Replace('\\', Path.DirectorySeparatorChar);
+                string full = Path.GetFullPath(Path.Combine(targetFull, relative));
+                if (!IsInside(full, targetFull))
+                {
+                    throw new InvalidDataException("实例包包含非法路径：" + entry.FullName);
+                }
+
+                string? directory = Path.GetDirectoryName(full);
+                if (!string.IsNullOrWhiteSpace(directory))
+                {
+                    Directory.CreateDirectory(directory);
+                }
+
+                entry.ExtractToFile(full, overwrite: true);
+                ImportEntryExtracted?.Invoke();
             }
         }
 
