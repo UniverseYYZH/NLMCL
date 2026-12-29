@@ -1,7 +1,8 @@
 # 交接文档（Handover）
 
 > 写给接手的人：这份文档说明**项目现在到哪一步、怎么跑、还剩什么、哪些坑别踩**。
-> 最后更新：2026-11-14（代码 HEAD `e6b4287`；本地补充 `FIX-35` / `FIX-36` / `FIX-37` / `FIX-38` / `FIX-39` / `FIX-40` / `FIX-41` / `FIX-42` / `FIX-43` / `FIX-44` / `FIX-45` / `FIX-46` / `FIX-47` / `FIX-48` / `FIX-49` / `FIX-50` / `FIX-51` / `FIX-52` / `FIX-53` / `FIX-54` / `FIX-55` / `FIX-56` / `FIX-57` / `FIX-58` / `FIX-59` / `FIX-60` / `FIX-61` / `FIX-62` / `FIX-63` / `FIX-64` / `FIX-65` / `FIX-66` / `FIX-67` / `FIX-68` / `FIX-69` / `FIX-70` / `FIX-71` / `FIX-72` / `FIX-73` / `FIX-74` / `FIX-75` / `FIX-76` / `FIX-77` / `FIX-78` / `FIX-79` / `FIX-80` / `FIX-81` / `FIX-82` / `FIX-83` / `FIX-84` / `FIX-85` / `FIX-86` / `FIX-87` / `FIX-88` / `FIX-89` / `FIX-90` / `FIX-91` / `FIX-92` / `FIX-93` / `FIX-94` / `FIX-95` / `FIX-96` / `FIX-97`）
+> 2026-12-29 本地核对时，HEAD 为 `4438495`，最近涉及 `src/` 或 `tests/` 的提交为 `cae9c44`（2026-11-14）。
+> 上次交接记录（2026-11-14）以 `e6b4287` 为代码基线，另列了 `FIX-35` 至 `FIX-97`。
 
 > 续接先读：[PROJECT-MEMORY.md](PROJECT-MEMORY.md)
 
@@ -11,9 +12,11 @@
 
 NLMCL 是 Minecraft Java 版启动器，已从上游的 Python/Flet 版**重写为 C#/WPF**，功能覆盖上游 v1.0.0 清单 10 项
 （扫描启动、原版+Fabric+Forge+NeoForge、Java 运行时、账号、联机、快照、主题缩放、皮肤、联机扫描），
-并额外做了在线资源、整合包、Mod 管理、崩溃分析、多开等。**测试 798 个全绿（9 跳过）**。
+并额外做了在线资源、整合包、Mod 管理、崩溃分析、多开等。
 
-仓库：`https://github.com/ZackWatts1145/NLMCL-CSharp`（**私有**）
+**历史验收记录**：共 798 个测试，0 个失败，9 个跳过。2026-12-29 仅核对本地 Git 历史和文件内容，未运行构建或测试。
+
+历史交接记录中的仓库：`https://github.com/ZackWatts1145/NLMCL-CSharp`（当前可见性待核实）
 
 ---
 
@@ -66,7 +69,19 @@ NLMCL.App (WPF 视图 + 组合根)
 
 ## 4. 最近这批改动
 
+### 近期源码与测试相关提交（由新到旧）
+
+| 提交 | 内容 |
+|---|---|
+| `cae9c44` | 记录 CurseForge Mod 清单，兼容旧元数据 |
+| `3106895` | 恢复中断的整合包目录交换 |
+| `d32ad44` | 限制每个实例的整合包备份数量 |
+| `4e55363` | 回滚前确认是否覆盖当前实例 |
+| `78b0e43` | 修复保存目录失败时误报成功的问题 |
+
 ### 2026-11-13（代码任务 T1–T8）
+
+同批的 T9 是文档与测试基线整理，[任务清单](PLAYER-TASKS-2026-11-13.md) 将其列为已完成，相关提交为 `c768984`。
 
 | 提交 | 内容 |
 |---|---|
@@ -203,7 +218,8 @@ NLMCL.App (WPF 视图 + 组合根)
 
 ### 结构债
 
-- `MainViewModel` 仍约 6700 行；`PageNavigation` 与 `NingliViewModel` 已抽出，设置/服务器档案与启动编排仍在主 VM。
+- `MainViewModel.cs` 在 `4438495` 中有 7027 行。`PageNavigation` 与 `NingliViewModel` 已抽出，服务器档案与启动编排仍在主 VM。
+- `SettingsViewModel.cs` 已管理默认游戏参数、默认 Java 路径等设置状态，迁移记录见上方 FIX-56 至 FIX-66。
 - `IAppSettingsService` 已抽出（`docs/FIX-37-SETTINGS-SERVICE.md`），"读—改—写"已收口。
 - 缓存清理、设置导入导出已各自拆成独立 ViewModel；实例设置加载/保存已防串台。
 - **建议**：暂无必要继续大规模拆 VM；若继续，优先拆 `ServerProfilesViewModel` 与设置属性，而不是重写启动编排。
@@ -238,13 +254,13 @@ gh release create v1.0.x <assets> --target <完整 40 位 sha> --notes-file note
 
 - `--target` **必须用完整 SHA**，短 SHA 会 HTTP 422。
 - `gh` 必须在仓库目录内执行。
-- 历史版本 v1.0.0 ~ v1.0.3 都已发布；v1.0.3 是最后一个正式版。
+- 历史交接记录列出已发布版本 v1.0.0 至 v1.0.3，当前最新正式版待核实。
 
 ---
 
 ## 8. 验证清单（交付前自查）
 
-1. `scripts\test.ps1` 全绿（当前 798 / 跳过 9）
+1. 运行 `scripts\test.ps1`，确认无失败并记录本次测试总数、失败数和跳过数。历史验收数据见第 1 节。
 2. 冒烟打开：本地版本 → 启动与日志 → 联机房间 → 设置 → 版本下载 → 导入资源 → Mod 管理 → 皮肤
    （**每个页面都要点开**，XAML 资源错误只在渲染时暴露）
 3. 启动一个实例，确认 `DataRoot\logs\last-launch.txt` 里有 `--gameDir` 且路径符合预期（默认 `%APPDATA%\NLMCL`，不可写时回退到 exe 同级 `NLMCL-data`）
