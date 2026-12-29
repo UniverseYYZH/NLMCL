@@ -210,7 +210,12 @@ namespace NLMCL.Core.Instances
 
                     string sourceFolder = SanitizeName(
                         string.IsNullOrWhiteSpace(manifest.SourceFolder) ? manifest.Name : manifest.SourceFolder);
-                    RenameVersionJson(staging, sourceFolder, Path.GetFileName(target));
+                    string targetName = Path.GetFileName(target);
+                    if (!RenameVersionJson(staging, sourceFolder, targetName)
+                        || !File.Exists(Path.Combine(staging, targetName + ".json")))
+                    {
+                        throw new InvalidDataException("实例备份缺少版本 JSON：" + sourceFolder + ".json");
+                    }
                 }
 
                 Directory.Move(target, old);
@@ -254,17 +259,17 @@ namespace NLMCL.Core.Instances
             }
         }
 
-        private static void RenameVersionJson(string target, string sourceFolder, string targetName)
+        private static bool RenameVersionJson(string target, string sourceFolder, string targetName)
         {
             if (string.IsNullOrWhiteSpace(sourceFolder))
             {
-                return;
+                return false;
             }
 
             string oldJson = Path.Combine(target, sourceFolder + ".json");
             if (!File.Exists(oldJson))
             {
-                return;
+                return false;
             }
 
             JObject root = JObject.Parse(File.ReadAllText(oldJson));
@@ -275,6 +280,8 @@ namespace NLMCL.Core.Instances
             {
                 TryDelete(oldJson);
             }
+
+            return true;
         }
 
         private static string MakeUniqueTarget(string versionsDirectory, string name)

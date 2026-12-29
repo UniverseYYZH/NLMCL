@@ -75,6 +75,61 @@ namespace NLMCL.Tests
         }
 
         [Fact]
+        public async Task Restore_rejects_an_empty_backup_and_preserves_the_instance()
+        {
+            Directory.CreateDirectory(_root);
+            string zip = Path.Combine(_root, "backup.zip");
+            using (ZipFile.Open(zip, ZipArchiveMode.Create)) { }
+
+            await AssertRejectedRestorePreservesInstanceAsync(zip);
+        }
+
+        [Fact]
+        public async Task Restore_rejects_a_backup_without_version_json_and_preserves_the_instance()
+        {
+            Directory.CreateDirectory(_root);
+            string zip = Path.Combine(_root, "backup.zip");
+            using (ZipArchive archive = ZipFile.Open(zip, ZipArchiveMode.Create))
+            {
+                using (var writer = new StreamWriter(archive.CreateEntry("nlmcl-package.json").Open()))
+                {
+                    writer.Write("{\"format\":1,\"name\":\"my-instance\",\"sourceFolder\":\"my-instance\"}");
+                }
+                using (var writer = new StreamWriter(archive.CreateEntry("mods/test.jar").Open()))
+                {
+                    writer.Write("backup mod");
+                }
+            }
+
+            await AssertRejectedRestorePreservesInstanceAsync(zip);
+        }
+
+        private async Task AssertRejectedRestorePreservesInstanceAsync(string zip)
+        {
+            string versions = Path.Combine(_root, "versions");
+            string instance = Path.Combine(versions, "my-instance");
+            string json = Path.Combine(instance, "my-instance.json");
+            string mod = Path.Combine(instance, "mods", "test.jar");
+            const string originalJson = "{\"id\":\"my-instance\",\"inheritsFrom\":\"1.21.1\"}";
+            Directory.CreateDirectory(Path.Combine(instance, "mods"));
+            File.WriteAllText(json, originalJson);
+            File.WriteAllText(mod, "original mod");
+
+            var service = new InstancePackageService();
+            Exception? error = await Record.ExceptionAsync(() =>
+                service.RestoreAsync(zip, instance, CancellationToken.None));
+
+            Assert.Multiple(
+                () => Assert.IsType<InvalidDataException>(error),
+                () => Assert.True(Directory.Exists(instance), instance),
+                () => Assert.NotEmpty(Directory.GetFileSystemEntries(instance)),
+                () => Assert.Equal(originalJson, File.Exists(json) ? File.ReadAllText(json) : null),
+                () => Assert.Equal("original mod", File.Exists(mod) ? File.ReadAllText(mod) : null),
+                () => Assert.Empty(Directory.GetDirectories(versions, "my-instance.nlmcl-restore-*")),
+                () => Assert.Empty(Directory.GetDirectories(versions, "my-instance.nlmcl-rollback-*")));
+        }
+
+        [Fact]
         public async Task Import_rejects_entries_that_escape_the_instance_directory()
         {
             string zip = Path.Combine(_root, "evil.zip");
