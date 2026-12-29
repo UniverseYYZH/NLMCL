@@ -127,6 +127,64 @@ namespace NLMCL.Tests
             }
         }
 
+        private sealed class PausingJavaLocator : IJavaLocator
+        {
+            public TaskCompletionSource<bool> Entered { get; } =
+                new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            public TaskCompletionSource<bool> Release { get; } =
+                new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            private readonly JavaRuntime _java;
+
+            public PausingJavaLocator(JavaRuntime java) => _java = java;
+
+            public async Task<IReadOnlyList<JavaRuntime>> FindInstalledAsync(CancellationToken cancellationToken)
+            {
+                Entered.TrySetResult(true);
+                await Release.Task.ConfigureAwait(false);
+                return new[] { _java };
+            }
+        }
+
+        private sealed class RecordingSnapshots : ISnapshotService
+        {
+            public List<(string Directory, string Folder, string Note)> Creates { get; } = new List<(string, string, string)>();
+            public List<string> Deletes { get; } = new List<string>();
+            public List<SnapshotInfo> Items { get; } = new List<SnapshotInfo>();
+
+            public bool FailCreate { get; set; }
+            public TaskCompletionSource<bool>? PauseList { get; set; }
+            public TaskCompletionSource<bool> Listing { get; } =
+                new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            public async Task<IReadOnlyList<SnapshotInfo>> ListAsync(CancellationToken cancellationToken)
+            {
+                if (PauseList != null && Creates.Count > 0)
+                {
+                    Listing.TrySetResult(true);
+                    await PauseList.Task;
+                }
+                return Items.ToList();
+            }
+
+            public Task<SnapshotInfo> CreateAsync(string minecraftDirectory, string versionFolder, string note, CancellationToken cancellationToken)
+            {
+                Creates.Add((minecraftDirectory, versionFolder, note));
+                if (FailCreate) throw new IOException("磁盘已满");
+                var info = new SnapshotInfo(Guid.NewGuid().ToString("N"), versionFolder, versionFolder, note,
+                    DateTimeOffset.Now, 1, 1, Array.Empty<string>(), minecraftDirectory);
+                Items.Add(info);
+                return Task.FromResult(info);
+            }
+
+            public Task RestoreAsync(SnapshotInfo snapshot, string minecraftDirectory, CancellationToken cancellationToken) => Task.CompletedTask;
+            public Task DeleteAsync(string snapshotId, CancellationToken cancellationToken)
+            {
+                Deletes.Add(snapshotId);
+                Items.RemoveAll(item => item.Id == snapshotId);
+                return Task.CompletedTask;
+            }
+        }
+
         private static MainViewModel Create(
             IVersionCatalog catalog, IGameLauncher launcher, IJavaLocator javas,
             IInstanceSettingsStore? instanceSettings = null,
@@ -428,6 +486,82 @@ namespace NLMCL.Tests
             Assert.Null(launcher.LastRequest);
             Assert.Contains("下载 Java 运行时失败", vm.StatusText);
             Assert.False(vm.IsLaunching);
+        }
+
+        [Theory]
+        [InlineData("directory", true, true)]
+        [InlineData("folder", true, true)]
+        [InlineData("disable", true, false)]
+        [InlineData("enable", false, true)]
+        [InlineData("retention", true, true)]
+        [InlineData("failure", true, true)]
+        public async Task Launch_snapshot_uses_original_target_and_setting(string scenario, bool enabled, bool later)
+        {
+            var paths = new AppPaths(TestSupport.CreateTemporaryDirectory("nlmcl-launch-snapshot-"), portable: true);
+            string a = Path.Combine(paths.RoamingRoot, "A");
+            string b = Path.Combine(paths.RoamingRoot, "B");
+            VersionItem Instance(string directory, string folder)
+            {
+                Directory.CreateDirectory(Path.Combine(directory, "versions", folder));
+                return new VersionItem(new MinecraftVersion(folder, folder, VersionKind.Release, null), false, directory);
+            }
+            var first = Instance(a, "Pack");
+            var second = Instance(b, "Pack");
+            var snapshots = new RecordingSnapshots { FailCreate = scenario == "failure" };
+            SnapshotInfo Old(string id, string directory, string note, string folder = "Pack") =>
+                new SnapshotInfo(id, folder, folder, note, DateTimeOffset.Now.AddDays(-1), 1, 1, Array.Empty<string>(), directory);
+            snapshots.Items.Add(Old("A-old", a, "[自动] A"));
+            snapshots.Items.Add(Old("B-old", b, "[自动] B"));
+            snapshots.Items.Add(Old("manual", a, "手动"));
+            snapshots.Items.Add(Old("other", a, "[自动] Other", "Other"));
+            var locator = new PausingJavaLocator(TestSupport.CreateJava(21));
+            var launcher = new RecordingLauncher();
+            var vm = TestSupport.CreateMain(new TestSupport.EmptyCatalog(), paths,
+                javaLocator: locator, launcher: launcher, snapshotService: snapshots);
+            vm.SelectVersion(first);
+            vm.AutoSnapshotBeforeLaunch = enabled;
+            vm.SnapshotRetention = 1;
+            var messages = new List<string>();
+            vm.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(vm.StatusText)) messages.Add(vm.StatusText);
+            };
+
+            Task launch = vm.LaunchSelectedAsync();
+            Assert.Same(locator.Entered.Task, await Task.WhenAny(locator.Entered.Task, launch));
+            if (scenario == "retention")
+            {
+                snapshots.PauseList = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                locator.Release.SetResult(true);
+                Assert.Same(snapshots.Listing.Task, await Task.WhenAny(snapshots.Listing.Task, launch));
+            }
+            if (scenario == "directory" || scenario == "retention")
+            {
+                vm.SelectedGameDirectory = b;
+                vm.SelectedVersion = second;
+                Assert.Equal(b, vm.CurrentGameDirectory);
+                Assert.Same(second, vm.SelectedVersion);
+            }
+            if (scenario == "folder") vm.SelectedVersion = Instance(a, "Other");
+            vm.AutoSnapshotBeforeLaunch = later;
+            locator.Release.TrySetResult(true);
+            snapshots.PauseList?.SetResult(true);
+            await launch;
+
+            Assert.Equal(a, launcher.LastRequest!.MinecraftDirectory);
+            Assert.Equal("Pack", launcher.LastRequest.VersionId);
+            Assert.False(vm.IsLaunching);
+            if (enabled)
+            {
+                var created = Assert.Single(snapshots.Creates);
+                Assert.Equal(a, created.Directory);
+                Assert.Equal("Pack", created.Folder);
+                Assert.StartsWith("[自动]", created.Note);
+            }
+            else Assert.Empty(snapshots.Creates);
+            if (snapshots.FailCreate) Assert.Contains(messages, message => message.Contains("自动快照失败"));
+            if (enabled && !snapshots.FailCreate) Assert.Equal("A-old", Assert.Single(snapshots.Deletes));
+            else Assert.Empty(snapshots.Deletes);
         }
 
         [Fact]

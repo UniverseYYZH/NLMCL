@@ -4142,20 +4142,24 @@ namespace NLMCL.App.ViewModels
             }
         }
 
-        /// <summary>打开快照面板，并加载当前版本的快照列表。</summary>
-        [RelayCommand]
         /// <summary>启动前自动快照；失败不阻止启动。</summary>
-        internal async Task CreateAutoSnapshotAsync()
+        [RelayCommand]
+        internal Task CreateAutoSnapshotAsync()
         {
-            if (!AutoSnapshotBeforeLaunch
+            return SelectedVersion == null ? Task.CompletedTask :
+                CreateAutoSnapshotForTargetAsync(CurrentGameDirectory, SelectedVersion.FolderName, AutoSnapshotBeforeLaunch);
+        }
+
+        private async Task CreateAutoSnapshotForTargetAsync(
+            string gameDirectory, string folderName, bool enabled)
+        {
+            if (!enabled
                 || _snapshotService == null
-                || SelectedVersion == null)
+                || string.IsNullOrWhiteSpace(folderName))
             {
                 return;
             }
 
-            string gameDirectory = CurrentGameDirectory;
-            string folderName = SelectedVersion.FolderName;
             try
             {
                 StatusText = "正在创建启动前自动快照…";
@@ -6018,6 +6022,7 @@ namespace NLMCL.App.ViewModels
             string launchedDirectory = string.IsNullOrWhiteSpace(launchedVersion.GameDirectory)
                 ? CurrentGameDirectory
                 : launchedVersion.GameDirectory;
+            bool launchedAutoSnapshot = AutoSnapshotBeforeLaunch;
 
             if (UseProxy && (string.IsNullOrWhiteSpace(ProxyHost)
                 || ProxyHost.Contains(" ") || ProxyHost.Contains("\t")
@@ -6188,7 +6193,8 @@ namespace NLMCL.App.ViewModels
                     return;
                 }
 
-                await CreateAutoSnapshotAsync().ConfigureAwait(true);
+                await CreateAutoSnapshotForTargetAsync(
+                    launchedDirectory, launchedVersion.FolderName, launchedAutoSnapshot).ConfigureAwait(true);
 
                 if (safeMode)
                 {
