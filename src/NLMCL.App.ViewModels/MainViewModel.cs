@@ -2663,39 +2663,49 @@ namespace NLMCL.App.ViewModels
                     return;
                 }
 
+                bool CanContinueJoin()
+                {
+                    if (!string.Equals(directory, NormalizeDirectory(CurrentGameDirectory), StringComparison.OrdinalIgnoreCase))
+                    {
+                        StatusText = "游戏目录已切换，请在目标目录重新点击自动准备。";
+                        return false;
+                    }
+                    if (IsLaunching)
+                    {
+                        StatusText = "游戏已开始启动，已停止进服准备。";
+                        return false;
+                    }
+                    return true;
+                }
+
                 step = "准备 AutoModpack";
                 await EnsureAutoModpackAsync(profile, instance).ConfigureAwait(true);
-                if (!string.Equals(directory, CurrentGameDirectory, StringComparison.OrdinalIgnoreCase))
-                {
-                    StatusText = "游戏目录已切换，请在目标目录重新点击自动准备。";
-                    return;
-                }
+                if (!CanContinueJoin()) return;
                 step = "启动游戏";
 
                 // 大型整合包给 2048 MB 会频繁 GC（表现为"一卡一卡"），按档案建议值写实例设置。
                 if (profile.MemoryMb > 0 && _instanceSettings != null)
                 {
                     InstanceSettings currentSettings = await _instanceSettings
-                        .LoadAsync(CurrentGameDirectory, instance.FolderName, CancellationToken.None)
+                        .LoadAsync(directory, instance.FolderName, CancellationToken.None)
                         .ConfigureAwait(true);
+
+                    if (!CanContinueJoin()) return;
 
                     if (currentSettings.MemoryMb != profile.MemoryMb)
                     {
                         currentSettings.MemoryMb = profile.MemoryMb;
 
                         await _instanceSettings
-                            .SaveAsync(CurrentGameDirectory, instance.FolderName, currentSettings, CancellationToken.None)
+                            .SaveAsync(directory, instance.FolderName, currentSettings, CancellationToken.None)
                             .ConfigureAwait(true);
+
+                        if (!CanContinueJoin()) return;
                     }
                 }
 
-                if (IsLaunching)
-                {
-                    StatusText = "游戏已开始启动，已停止进服准备。";
-                    return;
-                }
-
                 await SelectVersionForLaunchAsync(instance).ConfigureAwait(true);
+                if (!CanContinueJoin()) return;
 
                 JoinTrace("模组分支：启动 " + instance.FolderName + " → " + target);
                 StatusText = "启动 " + instance.Name + " 并连接 " + target + " …";
