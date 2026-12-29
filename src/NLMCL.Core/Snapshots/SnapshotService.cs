@@ -64,9 +64,7 @@ namespace NLMCL.Core.Snapshots
 
             string dataDirectory = ResolveDataDirectory(minecraftDirectory, versionFolder);
 
-            List<string> present = Items
-                .Where(item => Exists(Path.Combine(dataDirectory, item)))
-                .ToList();
+            List<string> present = FindPresentItems(dataDirectory);
 
             if (present.Count == 0)
             {
@@ -75,14 +73,19 @@ namespace NLMCL.Core.Snapshots
                     + "先进入游戏保存一次，或在实例里玩过再备份。");
             }
 
+            return CreateSnapshot(dataDirectory, versionFolder, note, present);
+        }
+
+        private Task<SnapshotInfo> CreateSnapshot(
+            string dataDirectory, string versionFolder, string note, List<string> present)
+        {
             string folder = string.IsNullOrWhiteSpace(versionFolder) ? "unknown" : versionFolder!;
             string id = BuildId(folder);
             string target = Path.Combine(_paths.SnapshotDirectory, id);
 
-            Directory.CreateDirectory(target);
-
             try
             {
+                Directory.CreateDirectory(target);
                 foreach (string item in present)
                 {
                     CopyItem(Path.Combine(dataDirectory, item), Path.Combine(target, item));
@@ -132,14 +135,18 @@ namespace NLMCL.Core.Snapshots
             string dataDirectory = ResolveDataDirectory(minecraftDirectory, snapshot.FolderName);
 
             // 回滚前先存一份当前状态：否则"回滚错了"就再也回不来
-            try
+            List<string> present = FindPresentItems(dataDirectory);
+            if (present.Count > 0)
             {
-                CreateAsync(minecraftDirectory, snapshot.FolderName,
-                    "回滚前自动备份（" + snapshot.Title + "）", cancellationToken).GetAwaiter().GetResult();
-            }
-            catch (Exception)
-            {
-                // 当前目录可能是空的，这不影响回滚
+                try
+                {
+                    CreateSnapshot(dataDirectory, snapshot.FolderName,
+                        "回滚前自动备份（" + snapshot.Title + "）", present).GetAwaiter().GetResult();
+                }
+                catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+                {
+                    throw new IOException("回滚前自动备份失败，已停止恢复，当前存档和配置未改动。", error);
+                }
             }
 
             Directory.CreateDirectory(dataDirectory);
@@ -190,7 +197,7 @@ namespace NLMCL.Core.Snapshots
                         "实例目录不存在，已停止回滚：" + isolated);
                 }
 
-                if (Items.Any(item => Exists(Path.Combine(isolated, item))))
+                if (FindPresentItems(isolated).Count > 0)
                 {
                     return isolated;
                 }
@@ -262,6 +269,27 @@ namespace NLMCL.Core.Snapshots
         {
             char[] invalid = Path.GetInvalidFileNameChars();
             return new string(name.Select(c => invalid.Contains(c) ? '_' : c).ToArray());
+        }
+
+        private static List<string> FindPresentItems(string directory)
+        {
+            List<string> present = new List<string>();
+            foreach (string item in Items)
+            {
+                try
+                {
+                    File.GetAttributes(Path.Combine(directory, item));
+                    present.Add(item);
+                }
+                catch (FileNotFoundException)
+                {
+                }
+                catch (DirectoryNotFoundException)
+                {
+                }
+            }
+
+            return present;
         }
 
         private static bool Exists(string path) => Directory.Exists(path) || File.Exists(path);

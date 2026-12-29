@@ -140,6 +140,88 @@ namespace NLMCL.Tests
         }
 
         [Fact]
+        public async Task Restore_refuses_when_safety_backup_fails_and_preserves_current_data()
+        {
+            string root = NewRoot();
+            try
+            {
+                CreateIsolatedInstance(root, "1.20.1");
+                AppPaths paths = PathsOf(root);
+                SnapshotService service = new SnapshotService(paths);
+                string mc = Path.Combine(root, ".minecraft");
+                string instance = Path.Combine(mc, "versions", "1.20.1");
+                SnapshotInfo snapshot = await service.CreateAsync(mc, "1.20.1", "旧状态", CancellationToken.None);
+
+                Write(Path.Combine(instance, "saves", "world", "level.dat"), "current world");
+                Write(Path.Combine(instance, "config", "mod.toml"), "current config");
+                string options = Path.Combine(instance, "options.txt");
+                Write(options, "current options");
+                Directory.CreateDirectory(Path.Combine(instance, "saves", "empty-world"));
+                var originalFiles = Directory.GetFiles(instance, "*", SearchOption.AllDirectories)
+                    .ToDictionary(path => path, File.ReadAllBytes);
+                string[] originalDirectories = Directory.GetDirectories(instance, "*", SearchOption.AllDirectories)
+                    .OrderBy(path => path).ToArray();
+                string[] snapshots = Directory.GetDirectories(paths.SnapshotDirectory).OrderBy(path => path).ToArray();
+
+                Exception? error;
+                // 允许删除以复现旧实现的数据覆盖，但禁止备份读取这个最后复制的文件。
+                using (new FileStream(options, FileMode.Open, FileAccess.Read, FileShare.Delete))
+                {
+                    error = await Record.ExceptionAsync(() => service.RestoreAsync(snapshot, mc, CancellationToken.None));
+                }
+
+                Assert.Multiple(
+                    () => Assert.IsType<IOException>(error),
+                    () => Assert.Equal(originalDirectories,
+                        Directory.GetDirectories(instance, "*", SearchOption.AllDirectories).OrderBy(path => path).ToArray()),
+                    () => Assert.Equal(originalFiles.Keys.OrderBy(path => path),
+                        Directory.GetFiles(instance, "*", SearchOption.AllDirectories).OrderBy(path => path)),
+                    () =>
+                    {
+                        foreach (var file in originalFiles)
+                            Assert.Equal(file.Value, File.ReadAllBytes(file.Key));
+                    },
+                    () => Assert.Equal(snapshots, Directory.GetDirectories(paths.SnapshotDirectory).OrderBy(path => path).ToArray()));
+            }
+            finally
+            {
+                TryDelete(root);
+            }
+        }
+
+        [Fact]
+        public async Task Restore_without_current_content_does_not_require_a_safety_backup()
+        {
+            string root = NewRoot();
+            try
+            {
+                AppPaths paths = PathsOf(root);
+                SnapshotService service = new SnapshotService(paths);
+                string mc = Path.Combine(root, ".minecraft");
+                Directory.CreateDirectory(Path.Combine(mc, "versions", "1.20.1"));
+                Write(Path.Combine(mc, "saves", "world", "level.dat"), "saved world");
+                Write(Path.Combine(mc, "config", "mod.toml"), "saved config");
+                Write(Path.Combine(mc, "options.txt"), "saved options");
+                var originalFiles = Directory.GetFiles(mc, "*", SearchOption.AllDirectories)
+                    .ToDictionary(path => path, File.ReadAllBytes);
+                SnapshotInfo snapshot = await service.CreateAsync(mc, "1.20.1", "非隔离实例", CancellationToken.None);
+                Directory.Delete(Path.Combine(mc, "saves"), true);
+                Directory.Delete(Path.Combine(mc, "config"), true);
+                File.Delete(Path.Combine(mc, "options.txt"));
+
+                await service.RestoreAsync(snapshot, mc, CancellationToken.None);
+
+                foreach (var file in originalFiles)
+                    Assert.Equal(file.Value, File.ReadAllBytes(file.Key));
+                Assert.Single(Directory.GetDirectories(paths.SnapshotDirectory));
+            }
+            finally
+            {
+                TryDelete(root);
+            }
+        }
+
+        [Fact]
         public async Task Restore_refuses_to_fall_back_when_the_instance_is_gone()
         {
             string root = NewRoot();
