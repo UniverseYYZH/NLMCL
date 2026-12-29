@@ -16,6 +16,78 @@ namespace NLMCL.Tests
     /// <summary>进模组服时，AutoModpack 不可用必须中止，不能“装不上也照常启动”。</summary>
     public class JoinProfileTests
     {
+        private sealed class FirstInstall : IVersionCatalog, IVersionInstaller, IFabricLoaderCatalog
+        {
+            public int Calls;
+            public bool Fail;
+            public const string Folder = "fabric-loader-0.15.0-1.21.1";
+
+            public Task<IReadOnlyList<string>> GetLoaderVersionsAsync(string gameVersion, CancellationToken token)
+                => Task.FromResult<IReadOnlyList<string>>(new[] { "0.15.0" });
+
+            public Task<IReadOnlyList<MinecraftVersion>> GetInstalledAsync(string directory, CancellationToken token)
+                => Task.FromResult<IReadOnlyList<MinecraftVersion>>(
+                    File.Exists(Path.Combine(directory, "versions", Folder, Folder + ".json"))
+                    ? new[] { new MinecraftVersion("1.21.1", Folder, VersionKind.Release, null, hasClientJar: true) }
+                    : Array.Empty<MinecraftVersion>());
+
+            public Task InstallAsync(InstallRequest request, IProgress<InstallProgress> progress, CancellationToken token)
+            {
+                Calls++;
+                if (Fail) throw new System.Net.Http.HttpRequestException("raw network failure");
+                Assert.Equal("1.21.1", request.VersionId);
+                Assert.Equal("fabric", request.Loader);
+                Assert.Equal("0.15.0", request.LoaderVersion);
+                string folder = Path.Combine(request.MinecraftDirectory, "versions", Folder);
+                Directory.CreateDirectory(folder);
+                File.WriteAllText(Path.Combine(folder, Folder + ".json"), "{}");
+                File.WriteAllBytes(Path.Combine(folder, Folder + ".jar"), new byte[1048577]);
+                progress.Report(new InstallProgress("安装完成", 100, 0));
+                return Task.CompletedTask;
+            }
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task First_join_prepares_empty_directory_and_reuses_the_installed_client(bool failFirst)
+        {
+            string root = TestSupport.CreateTemporaryDirectory("nlmcl-first-join-");
+            var paths = new AppPaths(root);
+            Directory.CreateDirectory(Path.Combine(root, "bin"));
+            File.WriteAllText(Path.Combine(root, "bin", "java.exe"), "");
+            var install = new FirstInstall { Fail = failFirst };
+            var launcher = new CountingLauncher();
+            var vm = TestSupport.CreateMain(install, paths, javaLocator: new FixedJavaLocator(root),
+                launcher: launcher, profilePicker: new ServerProfilePicker(new FixedResolver(), new OnlinePinger(), TimeSpan.FromSeconds(1)),
+                versionInstaller: install, fabricCatalog: install, resourceCatalog: new MatchingAutoModpackCatalog(),
+                fileDownloader: new WritingAutoModpackDownloader());
+            var profile = new ServerProfile("pokemon", "宝可梦", "1.21.1")
+            {
+                Mode = ServerProfileMode.Modded, Loader = "fabric", AutoModpackVersion = "4.0.6"
+            };
+            profile.Addresses.Add("example.com");
+            Assert.Empty(vm.Versions);
+            if (failFirst)
+            {
+                await vm.JoinProfileModdedAsync(profile);
+                Assert.False(vm.IsJoiningProfile);
+                Assert.Contains("重试", vm.StatusText);
+                Assert.DoesNotContain("raw network failure", vm.StatusText);
+                Assert.Equal(0, launcher.Calls);
+                install.Fail = false;
+            }
+            await vm.JoinProfileModdedAsync(profile);
+            Assert.True(launcher.Calls == 1, vm.StatusText);
+            Assert.Equal(FirstInstall.Folder, launcher.LastRequest?.VersionId);
+            Assert.Equal("example.com:25565", launcher.LastRequest?.ServerAddress);
+            Assert.True(File.Exists(Path.Combine(paths.DefaultMinecraftDirectory, "versions", FirstInstall.Folder,
+                "mods", "automodpack-4.0.6.jar")));
+            Assert.False(vm.IsJoiningProfile);
+            await vm.JoinProfileModdedAsync(profile);
+            Assert.Equal(failFirst ? 2 : 1, install.Calls);
+        }
+
         private sealed class FixedCatalog : IVersionCatalog
         {
             public Task<IReadOnlyList<MinecraftVersion>> GetInstalledAsync(

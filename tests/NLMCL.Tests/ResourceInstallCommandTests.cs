@@ -120,6 +120,17 @@ namespace NLMCL.Tests
             Assert.Same(older, pinned);
         }
 
+        [Theory]
+        [InlineData("1.20.1", "fabric")]
+        [InlineData("1.21.1", "forge")]
+        public void Incompatible_dependency_is_never_selected_even_when_pinned(string game, string loader)
+        {
+            var file = new ResourceFile("bad.jar", "https://example.org/bad", 1, "1",
+                new[] { game }, loader, versionId: "pinned");
+            Assert.Null(ResourceViewModel.SelectDependencyFile(new[] { file },
+                new ResourceDependency("dep", "pinned", "required"), "1.21.1", "fabric"));
+        }
+
         private sealed class DependencyCatalog : IResourceCatalog
         {
             public List<string> RequestedProjectIds { get; } = new List<string>();

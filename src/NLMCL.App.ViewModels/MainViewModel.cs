@@ -2504,21 +2504,28 @@ namespace NLMCL.App.ViewModels
                 return;
             }
 
-            IsJoiningProfile = true;
+            if (string.IsNullOrWhiteSpace(CurrentGameDirectory))
+            {
+                StatusText = "请先在「设置」选择游戏目录，再点自动准备。";
+                return;
+            }
 
+            string directory = NormalizeDirectory(CurrentGameDirectory);
+            string step = "准备游戏目录";
+            IsJoiningProfile = true;
             try
             {
-                try
-                {
-                    StatusText = "正在挑选入口：" + string.Join(" / ", profile.Addresses) + " …";
-
-                    ProfileEndpoint chosen = await _profilePicker
-                        .PickAsync(profile, CancellationToken.None).ConfigureAwait(true);
+                Directory.CreateDirectory(directory);
+                EnsureCurrentDirectoryInList();
+                step = "连接服务器";
+                StatusText = "正在挑选入口：" + string.Join(" / ", profile.Addresses) + " …";
+                ProfileEndpoint chosen = await _profilePicker
+                    .PickAsync(profile, CancellationToken.None).ConfigureAwait(true);
 
                 JoinTrace("挑入口结果：" + chosen.Endpoint + " 在线=" + chosen.Online + " 错误=" + (chosen.Error ?? "-"));
                 if (!chosen.Online)
                 {
-                    StatusText = "服务器连不上：" + profile.Name + "（" + (chosen.Error ?? "超时") + "）";
+                    StatusText = "服务器连不上：" + profile.Name + "。请检查网络或稍后重试。";
                     return;
                 }
 
@@ -2547,7 +2554,7 @@ namespace NLMCL.App.ViewModels
                         JoinTrace("纯净分支：开始安装 " + profile.Minecraft + " 原版");
                         StatusText = "安装 " + profile.Minecraft + " 原版 …";
 
-                        Progress<InstallProgress> vanillaProgress = new Progress<InstallProgress>(
+                        using var vanillaProgress = new UiInstallProgress(
                             p => StatusText = p.Stage + " " + p.Percent.ToString("0", CultureInfo.InvariantCulture) + "%");
 
                         await _versionInstaller.InstallAsync(
@@ -2579,63 +2586,60 @@ namespace NLMCL.App.ViewModels
                     JoinTrace("纯净分支：启动 " + vanillaInstance.FolderName + " → " + target);
                     await LaunchCoreAsync(target, fromJoin: true).ConfigureAwait(true);
 
-                RefreshJoinChecks();
+                    RefreshJoinChecks();
                     return;
                 }
 
-                // Fabric 安装必须带版本号（不传会抛「必须指定加载器版本」）。
-                // 档案里没写就查 Fabric meta 的推荐版本，并记回档案。
-                string? loaderVersion = string.IsNullOrWhiteSpace(profile.LoaderVersion)
-                    ? null
-                    : profile.LoaderVersion;
-
-                if (loaderVersion == null
-                    && _fabricCatalog != null
-                    && string.Equals(profile.Loader, "fabric", StringComparison.OrdinalIgnoreCase))
+                step = "检查本地实例";
+                await RefreshAsync().ConfigureAwait(true);
+                VersionItem? instance = FindProfileInstance(profile);
+                if ((instance == null || instance.HasWarning) && _versionInstaller != null)
                 {
-                    JoinTrace("模组分支：查询 Fabric 加载器版本 " + profile.Minecraft);
-                    StatusText = "查询 Fabric 加载器版本 …";
-
-                    var loaderVersions = await _fabricCatalog
-                        .GetLoaderVersionsAsync(profile.Minecraft, CancellationToken.None).ConfigureAwait(true);
-
-                    loaderVersion = loaderVersions.FirstOrDefault();
-
-                    if (string.IsNullOrWhiteSpace(loaderVersion))
+                    if (string.IsNullOrWhiteSpace(profile.LoaderVersion)
+                        && string.Equals(profile.Loader, "fabric", StringComparison.OrdinalIgnoreCase))
                     {
-                        StatusText = "拿不到 " + profile.Minecraft + " 的 Fabric 加载器版本";
-                        return;
+                        step = "查询 Fabric 加载器版本";
+                        StatusText = step + "…";
+                        if (_fabricCatalog == null)
+                        {
+                            StatusText = "Fabric 版本服务未就绪，请重启启动器后重试。";
+                            return;
+                        }
+
+                        var loaders = await _fabricCatalog.GetLoaderVersionsAsync(profile.Minecraft, CancellationToken.None)
+                            .ConfigureAwait(true);
+                        string? loader = loaders.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
+                        if (loader == null)
+                        {
+                            StatusText = "没有找到适配 " + profile.Minecraft + " 的 Fabric，请检查网络或下载源后重试。";
+                            return;
+                        }
+                        profile.LoaderVersion = loader;
                     }
 
-                    profile.LoaderVersion = loaderVersion!;
-                }
-
-
-                if (_versionInstaller != null)
-                {
-                    JoinTrace("模组分支：开始安装 " + profile.Minecraft + " " + profile.Loader + " " + (loaderVersion ?? ""));
-                    StatusText = "安装 " + profile.Minecraft + " " + profile.Loader + " " + (loaderVersion ?? string.Empty) + " …";
-
-                    Progress<InstallProgress> progress = new Progress<InstallProgress>(
-                        p => StatusText = p.Stage + " " + p.Percent.ToString("0", CultureInfo.InvariantCulture) + "%");
-
-                    await _versionInstaller.InstallAsync(
-                        new InstallRequest(CurrentGameDirectory, profile.Minecraft)
+                    step = "安装 " + profile.Minecraft + " " + profile.Loader;
+                    StatusText = step + "…";
+                    using (var progress = new UiInstallProgress(p =>
+                        StatusText = p.Stage + " " + p.Percent.ToString("0", CultureInfo.InvariantCulture) + "%"))
+                    {
+                        await _versionInstaller.InstallAsync(new InstallRequest(directory, profile.Minecraft)
                         {
                             Loader = string.IsNullOrWhiteSpace(profile.Loader) ? null : profile.Loader,
-                            LoaderVersion = loaderVersion
-                        },
-                        progress,
-                        CancellationToken.None).ConfigureAwait(true);
+                            LoaderVersion = profile.LoaderVersion
+                        }, progress, CancellationToken.None).ConfigureAwait(true);
+                    }
+                    await RefreshAsync().ConfigureAwait(true);
+                    instance = FindProfileInstance(profile);
                 }
 
-                await RefreshAsync().ConfigureAwait(true);
-
-                VersionItem? instance = FindProfileInstance(profile);
-
+                if (!string.Equals(directory, CurrentGameDirectory, StringComparison.OrdinalIgnoreCase))
+                {
+                    StatusText = "游戏目录已切换，请在目标目录重新点击自动准备。";
+                    return;
+                }
                 if (instance == null)
                 {
-                    StatusText = "安装完成，但没找到对应实例；请到「世界库」手动选一个后重试";
+                    StatusText = "找不到 " + profile.Minecraft + " " + profile.Loader + " 实例，请到「世界库」刷新或在「下载中心」安装后重试。";
                     return;
                 }
 
@@ -2646,7 +2650,14 @@ namespace NLMCL.App.ViewModels
                     return;
                 }
 
+                step = "准备 AutoModpack";
                 await EnsureAutoModpackAsync(profile, instance).ConfigureAwait(true);
+                if (!string.Equals(directory, CurrentGameDirectory, StringComparison.OrdinalIgnoreCase))
+                {
+                    StatusText = "游戏目录已切换，请在目标目录重新点击自动准备。";
+                    return;
+                }
+                step = "启动游戏";
 
                 // 大型整合包给 2048 MB 会频繁 GC（表现为"一卡一卡"），按档案建议值写实例设置。
                 if (profile.MemoryMb > 0 && _instanceSettings != null)
@@ -2683,8 +2694,12 @@ namespace NLMCL.App.ViewModels
             catch (Exception ex)
             {
                 JoinTrace("进服失败：" + ex.GetType().Name + " " + ex.Message);
-                StatusText = "进模组服失败：" + ex.Message;
-            }
+                string help = step == "准备游戏目录" || ex is UnauthorizedAccessException
+                    ? "请到「设置」选择可写的游戏目录后重试。"
+                    : step == "准备 AutoModpack" && ex is InvalidOperationException && ex.Message.Contains("AutoModpack")
+                        ? ex.Message
+                        : "请检查网络、下载源和磁盘空间后重试。";
+                StatusText = "进模组服失败：" + step + "未完成。" + help;
             }
             finally
             {
@@ -2703,6 +2718,10 @@ namespace NLMCL.App.ViewModels
 
             foreach (VersionItem item in Versions)
             {
+                if (!string.Equals(item.GameDirectory, CurrentGameDirectory, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
                 // 版本目录命名约定是 <加载器>-<加载器版本>-<MC 版本>；
                 // 不能用 Contains，否则 1.21.1 会命中 1.21.10。
                 if (MatchesProfileVersion(item, profile)
@@ -2831,22 +2850,8 @@ namespace NLMCL.App.ViewModels
             string part = target + ".part";
             StatusText = "下载 AutoModpack " + downloadLabel + " … 0%";
 
-            bool downloading = true;
-            var downloadProgress = new Progress<double>(value =>
-            {
-                if (!downloading)
-                {
-                    return;
-                }
-
-                int percent = (int)Math.Round(Math.Min(1, Math.Max(0, value)) * 100);
-                if (percent < 100 && percent % 10 != 0)
-                {
-                    return;
-                }
-
-                StatusText = "下载 AutoModpack " + downloadLabel + " … " + percent + "%";
-            });
+            using var downloadProgress = new UiInstallProgress(value =>
+                StatusText = "下载 AutoModpack " + downloadLabel + " … " + value.Percent.ToString("0") + "%");
 
             try
             {
@@ -2880,11 +2885,7 @@ namespace NLMCL.App.ViewModels
                 TryDeleteFile(part);
                 throw;
             }
-            finally
-            {
-                // Progress<T> 的回调可能比下载任务晚一步排队；完成后不再让 100% 覆盖后续状态。
-                downloading = false;
-            }
+
 
             // 同目录里如果还留着别的 automodpack 版本（例如上次误装的 v5），一并删掉，
             // 否则两个 AutoModpack 同时加载会冲突。
@@ -3393,12 +3394,7 @@ namespace NLMCL.App.ViewModels
             // 否则「Mod 管理」看到的目录和游戏实际读取的目录会对不上。
             string modsDirectory = Path.Combine(
                 ResolveGameDirectory(_instancePaths, minecraft, folder), "mods");
-            string loader = folder.IndexOf("fabric", StringComparison.OrdinalIgnoreCase) >= 0 ? "fabric"
-                : folder.IndexOf("forge", StringComparison.OrdinalIgnoreCase) >= 0 ? "forge"
-                : folder.IndexOf("neoforge", StringComparison.OrdinalIgnoreCase) >= 0 ? "neoforge"
-                : string.Empty;
-
-            _mods.SetInstance(modsDirectory, folder, SelectedVersion.BasedOn ?? string.Empty, loader);
+            _mods.SetInstance(modsDirectory, folder, SelectedVersion.MinecraftVersion, SelectedVersion.LoaderHint);
         }
         /// <summary>载入常用服务器（首次运行会写入「方块宁理」三条线路）。</summary>
         private async Task LoadServersAsync()
@@ -5516,7 +5512,7 @@ namespace NLMCL.App.ViewModels
                 OnPropertyChanged(nameof(HasModpackBackup));
 
                 ModpackUpdateMessage = "正在应用新版：" + update.Summary + "（已备份）";
-                IProgress<InstallProgress> progress = new Progress<InstallProgress>(value =>
+                using var progress = new UiInstallProgress(value =>
                 {
                     if (ReferenceEquals(SelectedVersion, version))
                     {
@@ -6675,8 +6671,8 @@ namespace NLMCL.App.ViewModels
                 await _versionManager.DeleteAsync(CurrentGameDirectory, folder, CancellationToken.None)
                     .ConfigureAwait(true);
 
-                StatusText = "已删除 " + folder;
                 await RefreshAsync().ConfigureAwait(true);
+                StatusText = "已删除实例 " + folder;
             }
             catch (Exception ex)
             {

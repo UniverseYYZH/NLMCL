@@ -65,6 +65,9 @@
                     <Button Content="版本详情" Style="{StaticResource GhostButton}" Padding="14,8"
                             Command="{Binding ShowVersionDetailsCommand}"
                             CommandParameter="{Binding SelectedVersion}" />
+                    <Button Content="删除实例" Style="{StaticResource GhostButton}" Padding="12,8"
+                            Margin="8,0,0,0" Foreground="{DynamicResource Error}"
+                            Command="{Binding DeleteVersionCommand}" IsEnabled="{Binding HasSelection}" />
                     <Button Content="启动设置" Style="{StaticResource GhostButton}" Padding="14,8"
                             Margin="8,0,0,0" Click="OpenLaunchSettings_Click" />
                     <Button Content="修复" Style="{StaticResource GhostButton}" Padding="14,8"
@@ -598,9 +601,6 @@
                                 <Button Content="导入实例包" Style="{StaticResource GhostButton}" Padding="8,6"
                                         FontSize="10.5" Margin="4,4,0,0" Grid.Row="1" Grid.Column="1" Command="{Binding ImportInstanceCommand}"
                                         ToolTip="从 .zip 实例包恢复为新实例" />
-                                <Button Content="删除实例" Style="{StaticResource GhostButton}" Padding="8,6"
-                                        FontSize="10.5" Margin="0,4,0,0" Grid.Row="2" Grid.ColumnSpan="2"
-                                        Foreground="#A23A32" Command="{Binding DeleteVersionCommand}" />
                             </Grid>
                         </StackPanel>
                     </Border>

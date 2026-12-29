@@ -115,6 +115,11 @@
                     <TextBlock Text="{Binding DependencyText}" FontSize="10.5"
                                Foreground="{DynamicResource Error}" Margin="0,2,0,0" TextWrapping="Wrap"
                                Visibility="{Binding HasMissingDependencies, Converter={StaticResource BoolToVisibility}}" />
+                                        <Button Content="补装前置" Style="{StaticResource GhostButton}"
+                                                Padding="10,4" Margin="0,4,0,0" HorizontalAlignment="Left"
+                                                Visibility="{Binding HasMissingDependencies, Converter={StaticResource BoolToVisibility}}"
+                                                Command="{Binding DataContext.InstallMissingCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}" />
                                     </StackPanel>
 
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">

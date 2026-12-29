@@ -80,6 +80,8 @@
                                 Command="{Binding DataContext.JoinProfileModdedCommand,
                                           RelativeSource={RelativeSource AncestorType=Window}}"
                                 CommandParameter="{Binding PrimaryProfile}" />
+                        <TextBlock Text="{Binding DataContext.StatusText, RelativeSource={RelativeSource AncestorType=Window}}"
+                                   Foreground="{DynamicResource Muted}" FontSize="11" Margin="0,8,0,0" TextWrapping="Wrap" />
 
                         <Button Content="只进大厅（不需要模组，任意版本可进）"
                                 Style="{StaticResource GhostButton}" Padding="10,4" Margin="0,8,0,0"
