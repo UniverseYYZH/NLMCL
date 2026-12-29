@@ -231,6 +231,7 @@ namespace NLMCL.Core.Installing
                     curseForgeMods);
 
                 // 只删旧整合包清单里的 mod；玩家自己加的 mod 不在 old.ModFiles 中，原样保留。
+                string modsRoot = Path.GetFullPath(Path.Combine(staging, "mods")) + Path.DirectorySeparatorChar;
                 foreach (string relative in previous.ModFiles)
                 {
                     if (next.ModFiles.Contains(relative, StringComparer.OrdinalIgnoreCase))
@@ -238,9 +239,8 @@ namespace NLMCL.Core.Installing
                         continue;
                     }
 
-                    string stale = SafeCombine(staging, relative);
-
-                    if (File.Exists(stale))
+                    string? stale = ResolveOldModPath(staging, modsRoot, relative);
+                    if (stale != null && File.Exists(stale))
                     {
                         File.Delete(stale);
                     }
@@ -415,6 +415,32 @@ namespace NLMCL.Core.Installing
                 .Where(path => path.StartsWith("mods/", StringComparison.OrdinalIgnoreCase))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
+        }
+
+        // 旧清单可能含有无效路径。清理时只解析路径，不创建目录。
+        private static string? ResolveOldModPath(string staging, string modsRoot, string? relative)
+        {
+            if (string.IsNullOrWhiteSpace(relative))
+            {
+                return null;
+            }
+
+            try
+            {
+                string path = relative!.Replace('/', Path.DirectorySeparatorChar);
+                if (Path.IsPathRooted(path) || path.IndexOfAny(new[] { ':', '*', '?' }) >= 0)
+                {
+                    return null;
+                }
+
+                string full = Path.GetFullPath(Path.Combine(staging, path));
+                return full.StartsWith(modsRoot, StringComparison.OrdinalIgnoreCase) ? full : null;
+            }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or IOException
+                or System.Security.SecurityException)
+            {
+                return null;
+            }
         }
 
         private static void CopyDirectory(string source, string destination)
