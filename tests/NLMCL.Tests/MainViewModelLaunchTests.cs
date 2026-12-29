@@ -12,6 +12,28 @@ using Xunit;
 
 namespace NLMCL.Tests
 {
+    internal sealed class RecordingJavaInstaller : IJavaRuntimeInstaller
+    {
+        public List<string> Components { get; } = new List<string>();
+        public JavaRuntime? Result { get; set; }
+
+        public Task<JavaRuntime> InstallAsync(string component, IProgress<InstallProgress>? progress, CancellationToken cancellationToken)
+        {
+            Components.Add(component);
+            return Result == null ? Task.FromException<JavaRuntime>(new IOException("offline")) : Task.FromResult(Result);
+        }
+
+        public static AppPaths CreatePaths(bool declareMajor = true)
+        {
+            var paths = new AppPaths(TestSupport.CreateTemporaryDirectory("nlmcl-java-launch-"), portable: true);
+            string dir = Directory.CreateDirectory(Path.Combine(paths.DefaultMinecraftDirectory, "versions", "Pack")).FullName;
+            File.WriteAllText(Path.Combine(dir, "Pack.json"),
+                @"{""id"":""Pack"",""javaVersion"":{""component"":""java-runtime-delta"""
+                + (declareMajor ? @",""majorVersion"":21" : "") + "}}");
+            return paths;
+        }
+    }
+
     /// <summary>启动链路与"装完自动刷新"的测试。</summary>
     public class MainViewModelLaunchTests
     {
@@ -90,6 +112,8 @@ namespace NLMCL.Tests
         private sealed class FixedJavaLocator : IJavaLocator
         {
             private readonly IReadOnlyList<JavaRuntime> _javas;
+            public int Calls { get; private set; }
+            public IReadOnlyList<JavaRuntime>? Rescan { get; set; }
 
             public FixedJavaLocator(params JavaRuntime[] javas)
             {
@@ -98,7 +122,8 @@ namespace NLMCL.Tests
 
             public Task<IReadOnlyList<JavaRuntime>> FindInstalledAsync(CancellationToken cancellationToken)
             {
-                return Task.FromResult(_javas);
+                Calls++;
+                return Task.FromResult(Calls == 1 ? _javas : Rescan ?? _javas);
             }
         }
 
@@ -108,13 +133,13 @@ namespace NLMCL.Tests
             ModsViewModel? mods = null, IDialogService? dialogs = null,
             IGameSessionLauncher? sessionLauncher = null,
             AppPaths? paths = null,
-            ISafeModeService? safeMode = null)
+            ISafeModeService? safeMode = null, IJavaRuntimeInstaller? javaInstaller = null)
         {
             paths = paths ?? new AppPaths(@"C:\Temp\roaming");
             return new MainViewModel(
                 catalog, paths, new DownloadViewModel(new TestSupport.EmptyProvider(), new TestSupport.NoopInstaller(), paths),
                 TestSupport.CreateConsole(paths), launcher, javas, new TestSupport.MemoryAccountStore(), new TestSupport.NoopAuthenticator(), instanceSettings ?? new TestSupport.MemoryInstanceSettingsStore(), new TestSupport.FakeNetwork(), new TestSupport.FakeClipboard(), new TestSupport.FakeFolderPicker(), new TestSupport.FakeAppSettings(),
-                mods: mods, dialogs: dialogs, sessionLauncher: sessionLauncher, safeMode: safeMode);
+                javaInstaller: javaInstaller, mods: mods, dialogs: dialogs, sessionLauncher: sessionLauncher, safeMode: safeMode);
         }
 
         private sealed class ConflictModManager : IModManager
@@ -311,6 +336,98 @@ namespace NLMCL.Tests
 
             Assert.Null(launcher.LastRequest);
             Assert.Contains("正在准备进入服务器", vm.StatusText);
+        }
+
+        [Fact]
+        public async Task Java_install_uses_downloaded_runtime_when_only_17_is_available()
+        {
+            var java = TestSupport.CreateJava(21);
+            var installer = new RecordingJavaInstaller { Result = java };
+            var locator = new FixedJavaLocator(TestSupport.CreateJava(17));
+            var launcher = new RecordingLauncher();
+            var vm = await LaunchPack(launcher, locator, installer);
+
+            Assert.Equal("java-runtime-delta", Assert.Single(installer.Components));
+            Assert.Equal(1, locator.Calls);
+            Assert.Equal(java.ExecutablePath, launcher.LastRequest!.JavaExecutable);
+            Assert.Equal(java.Version, launcher.LastRequest.JavaVersion);
+            Assert.False(vm.IsLaunching);
+        }
+
+        private static async Task<MainViewModel> LaunchPack(RecordingLauncher launcher, FixedJavaLocator locator,
+            RecordingJavaInstaller installer, bool declareMajor = true)
+        {
+            var catalog = new CountingCatalog(new MinecraftVersion("Pack", "Pack", VersionKind.Release, null));
+            var vm = Create(catalog, launcher, locator, paths: RecordingJavaInstaller.CreatePaths(declareMajor), javaInstaller: installer);
+            await vm.RefreshAsync();
+            vm.SelectVersion(vm.Versions[0]);
+            await vm.LaunchSelectedAsync();
+            return vm;
+        }
+
+        [Fact]
+        public async Task Java_install_skips_download_for_local_match()
+        {
+            var local = TestSupport.CreateJava(21);
+            var installer = new RecordingJavaInstaller();
+            var launcher = new RecordingLauncher();
+            var vm = await LaunchPack(launcher, new FixedJavaLocator(local), installer);
+            Assert.Empty(installer.Components);
+            Assert.Equal(local.ExecutablePath, launcher.LastRequest!.JavaExecutable);
+            Assert.Equal(local.Version, launcher.LastRequest.JavaVersion);
+            Assert.False(vm.IsLaunching);
+        }
+
+        [Theory]
+        [InlineData("wrong")]
+        [InlineData("missing")]
+        [InlineData("unknown")]
+        [InlineData("unknown-no-major")]
+        public async Task Java_install_rejects_invalid_runtime_after_one_rescan(string failure)
+        {
+            var java = TestSupport.CreateJava(failure == "wrong" ? 17 : 21);
+            if (failure == "missing") File.Delete(java.ExecutablePath);
+            if (failure.StartsWith("unknown", StringComparison.Ordinal)) java = new JavaRuntime(java.Home, null!);
+            var locator = new FixedJavaLocator();
+            if (failure == "unknown-no-major") locator.Rescan = new[] { java };
+            var installer = new RecordingJavaInstaller { Result = java };
+            var launcher = new RecordingLauncher();
+            var vm = await LaunchPack(launcher, locator, installer, failure != "unknown-no-major");
+            Assert.Single(installer.Components);
+            Assert.Equal(2, locator.Calls);
+            Assert.Null(launcher.LastRequest);
+            Assert.Contains("下载", vm.StatusText);
+            Assert.Contains("不兼容", vm.StatusText);
+            Assert.False(vm.IsLaunching);
+        }
+
+        [Fact]
+        public async Task Java_install_uses_rescanned_match_when_version_is_unknown()
+        {
+            var match = TestSupport.CreateJava(21);
+            var locator = new FixedJavaLocator { Rescan = new[] { match } };
+            var installer = new RecordingJavaInstaller { Result = new JavaRuntime(TestSupport.CreateJava(21).Home, null!) };
+            var launcher = new RecordingLauncher();
+            var vm = await LaunchPack(launcher, locator, installer);
+            Assert.Single(installer.Components);
+            Assert.Equal(2, locator.Calls);
+            Assert.Equal(match.ExecutablePath, launcher.LastRequest!.JavaExecutable);
+            Assert.Equal(match.Version, launcher.LastRequest.JavaVersion);
+            Assert.False(vm.IsLaunching);
+        }
+
+        [Fact]
+        public async Task Java_install_failure_stops_launch_without_retry()
+        {
+            var installer = new RecordingJavaInstaller();
+            var launcher = new RecordingLauncher();
+            var locator = new FixedJavaLocator();
+            var vm = await LaunchPack(launcher, locator, installer);
+            Assert.Single(installer.Components);
+            Assert.Equal(1, locator.Calls);
+            Assert.Null(launcher.LastRequest);
+            Assert.Contains("下载 Java 运行时失败", vm.StatusText);
+            Assert.False(vm.IsLaunching);
         }
 
         [Fact]

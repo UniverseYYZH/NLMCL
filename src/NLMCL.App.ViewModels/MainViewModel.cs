@@ -234,6 +234,7 @@ namespace NLMCL.App.ViewModels
             _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             _launcher = launcher ?? throw new ArgumentNullException(nameof(launcher));
             _javaLocator = javaLocator ?? throw new ArgumentNullException(nameof(javaLocator));
+            _javaInstaller = javaInstaller;
 
             _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
             _microsoft = microsoft ?? throw new ArgumentNullException(nameof(microsoft));
@@ -6118,7 +6119,7 @@ namespace NLMCL.App.ViewModels
                     int? required = JavaRequirements.ReadRequiredMajor(
                         launchedDirectory, launchedVersion.FolderName);
 
-                    JavaRuntime? picked = JavaRequirements.Pick(javas, required);
+                    JavaRuntime? picked = JavaRequirements.Pick(javas.Where(runtime => runtime.Major > 0), required);
 
                     if (picked == null)
                     {
@@ -6137,8 +6138,19 @@ namespace NLMCL.App.ViewModels
                                     .InstallAsync(component!, null, CancellationToken.None)
                                     .ConfigureAwait(true);
 
-                                picked = JavaRequirements.Pick(new[] { installed }, required)
-                                    ?? installed;
+                                picked = JavaRequirements.Pick(new[] { installed }, required);
+                                if (picked == null || picked.Major <= 0)
+                                {
+                                    javas = await _javaLocator
+                                        .FindInstalledAsync(CancellationToken.None)
+                                        .ConfigureAwait(true);
+                                    picked = JavaRequirements.Pick(javas.Where(runtime => runtime.Major > 0), required);
+                                    if (picked == null)
+                                    {
+                                        StatusText = "已下载的 Java 与当前版本不兼容或不可用，重新扫描后仍未找到合适的 Java。";
+                                        return;
+                                    }
+                                }
 
                                 StatusText = "已下载 Java " + picked.Major + "，正在启动…";
                             }

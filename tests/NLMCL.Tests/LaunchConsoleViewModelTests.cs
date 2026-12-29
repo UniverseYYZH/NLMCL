@@ -113,6 +113,20 @@ namespace NLMCL.Tests
         }
 
         [Fact]
+        public async Task Java_install_rejects_incompatible_download_before_session_start()
+        {
+            var launcher = new FakeSessionLauncher();
+            var installer = new RecordingJavaInstaller { Result = TestSupport.CreateJava(17) };
+            var vm = new LaunchConsoleViewModel(launcher, new FixedJavaLocator(), RecordingJavaInstaller.CreatePaths(),
+                new ImmediateDispatcher(), installer) { VersionId = "Pack" };
+            await vm.StartAsync();
+            Assert.Equal("java-runtime-delta", Assert.Single(installer.Components));
+            Assert.Null(launcher.LastRequest);
+            Assert.Contains("不兼容", vm.StatusText);
+            Assert.False(vm.IsStarting);
+        }
+
+        [Fact]
         public async Task Start_without_version_asks_user()
         {
             FakeSessionLauncher launcher = new FakeSessionLauncher();
