@@ -427,6 +427,12 @@ namespace NLMCL.App.ViewModels
             {
                 Console.VersionId = value.FolderName;
             }
+            Snapshots.Clear();
+            RefreshSnapshotTotals();
+            if (IsSnapshotPanelOpen || IsSnapshotSection || IsWorldSection)
+                _ = ReloadSnapshotsAsync();
+            else
+                Interlocked.Increment(ref _snapshotLoadGeneration);
         }
 
         private void OnDownloadInstallCompleted(object? sender, EventArgs e)
@@ -694,6 +700,11 @@ namespace NLMCL.App.ViewModels
         /// <summary>当前版本的快照列表（按时间倒序）。</summary>
         public System.Collections.ObjectModel.ObservableCollection<SnapshotInfo> Snapshots { get; }
             = new System.Collections.ObjectModel.ObservableCollection<SnapshotInfo>();
+
+        public System.Collections.ObjectModel.ObservableCollection<SnapshotInfo> LegacySnapshots { get; }
+            = new System.Collections.ObjectModel.ObservableCollection<SnapshotInfo>();
+
+        private long _snapshotLoadGeneration;
 
 
         /// <summary>登录状态文案。</summary>
@@ -4141,13 +4152,15 @@ namespace NLMCL.App.ViewModels
                 return;
             }
 
+            string gameDirectory = CurrentGameDirectory;
+            string folderName = SelectedVersion.FolderName;
             try
             {
                 StatusText = "正在创建启动前自动快照…";
 
                 await _snapshotService.CreateAsync(
-                    CurrentGameDirectory,
-                    SelectedVersion.FolderName,
+                    gameDirectory,
+                    folderName,
                     "[自动] 启动前",
                     CancellationToken.None).ConfigureAwait(true);
 
@@ -4157,7 +4170,7 @@ namespace NLMCL.App.ViewModels
                     .ConfigureAwait(true);
 
                 foreach (SnapshotInfo old in all
-                    .Where(item => item.FolderName == SelectedVersion.FolderName
+                    .Where(item => item.BelongsTo(gameDirectory, folderName)
                         && item.Note.StartsWith("[自动]", StringComparison.Ordinal))
                     .OrderByDescending(item => item.CreatedAt)
                     .Skip(keep))
@@ -4233,11 +4246,14 @@ namespace NLMCL.App.ViewModels
             }
         }
 
+        private bool IsCurrentSnapshot(SnapshotInfo snapshot) =>
+            SelectedVersion != null && snapshot.BelongsTo(CurrentGameDirectory, SelectedVersion.FolderName);
+
         /// <summary>回滚到某个快照（服务内部会先自动备份当前状态）。</summary>
         [RelayCommand]
         public async Task RestoreSnapshotAsync(SnapshotInfo? snapshot)
         {
-            if (_snapshotService == null || snapshot == null || SelectedVersion == null)
+            if (_snapshotService == null || snapshot == null || !IsCurrentSnapshot(snapshot))
             {
                 return;
             }
@@ -4257,6 +4273,7 @@ namespace NLMCL.App.ViewModels
 
             try
             {
+                if (!IsCurrentSnapshot(snapshot)) return;
                 await _snapshotService
                     .RestoreAsync(snapshot, CurrentGameDirectory, CancellationToken.None)
                     .ConfigureAwait(true);
@@ -4278,7 +4295,7 @@ namespace NLMCL.App.ViewModels
         [RelayCommand]
         public async Task DeleteSnapshotAsync(SnapshotInfo? snapshot)
         {
-            if (_snapshotService == null || snapshot == null)
+            if (_snapshotService == null || snapshot == null || !IsCurrentSnapshot(snapshot))
             {
                 return;
             }
@@ -4295,6 +4312,7 @@ namespace NLMCL.App.ViewModels
 
             try
             {
+                if (!IsCurrentSnapshot(snapshot)) return;
                 await _snapshotService.DeleteAsync(snapshot.Id, CancellationToken.None).ConfigureAwait(true);
                 await ReloadSnapshotsAsync().ConfigureAwait(true);
 
@@ -4361,7 +4379,7 @@ namespace NLMCL.App.ViewModels
             int removed = 0;
 
             // 先复制一份，避免边遍历边删
-            foreach (SnapshotInfo item in Snapshots.ToList())
+            foreach (SnapshotInfo item in Snapshots.Where(IsCurrentSnapshot).ToList())
             {
                 try
                 {
@@ -4397,17 +4415,24 @@ namespace NLMCL.App.ViewModels
                 return;
             }
 
+            VersionItem? selected = SelectedVersion;
+            string gameDirectory = CurrentGameDirectory;
+            long generation = Interlocked.Increment(ref _snapshotLoadGeneration);
             IReadOnlyList<SnapshotInfo> list = await _snapshotService
                 .ListAsync(CancellationToken.None)
                 .ConfigureAwait(true);
 
+            if (generation != Interlocked.Read(ref _snapshotLoadGeneration))
+                return;
+
             Snapshots.Clear();
+            LegacySnapshots.Clear();
 
             foreach (SnapshotInfo item in list)
             {
-                // 只显示当前实例的快照：别的版本的数据目录不同，回滚过来没有意义
-                if (SelectedVersion == null
-                    || string.Equals(item.FolderName, SelectedVersion.FolderName, StringComparison.OrdinalIgnoreCase))
+                if (!item.HasKnownSource)
+                    LegacySnapshots.Add(item);
+                else if (selected != null && item.BelongsTo(gameDirectory, selected.FolderName))
                 {
                     Snapshots.Add(item);
                 }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -21,11 +22,13 @@ namespace NLMCL.Abstractions
             DateTimeOffset createdAt,
             long sizeBytes,
             int fileCount,
-            IReadOnlyList<string> items)
+            IReadOnlyList<string> items,
+            string? gameDirectory = null)
         {
             Id = id ?? throw new ArgumentNullException(nameof(id));
             VersionId = versionId ?? string.Empty;
             FolderName = folderName ?? string.Empty;
+            GameDirectory = string.IsNullOrWhiteSpace(gameDirectory) ? string.Empty : NormalizeDirectory(gameDirectory!);
             Note = note ?? string.Empty;
             CreatedAt = createdAt;
             SizeBytes = sizeBytes;
@@ -39,6 +42,23 @@ namespace NLMCL.Abstractions
         public string VersionId { get; }
 
         public string FolderName { get; }
+
+        public string GameDirectory { get; }
+
+        public bool HasKnownSource => GameDirectory.Length > 0 && !string.IsNullOrWhiteSpace(FolderName);
+
+        public static string NormalizeDirectory(string directory)
+        {
+            string full = Path.GetFullPath(directory);
+            string root = Path.GetPathRoot(full)!;
+            string trimmed = full.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            return trimmed.Length < root.Length ? root : trimmed;
+        }
+
+        public bool BelongsTo(string directory, string folderName) =>
+            HasKnownSource && !string.IsNullOrWhiteSpace(directory)
+            && string.Equals(FolderName, folderName, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(GameDirectory, NormalizeDirectory(directory), StringComparison.OrdinalIgnoreCase);
 
         public string Note { get; }
 
@@ -64,7 +84,8 @@ namespace NLMCL.Abstractions
         }
 
         /// <summary>「2026-11-02 22:10 · 12.3 MB · 42 个文件」。</summary>
-        public string Summary => CreatedAt.ToString("yyyy-MM-dd HH:mm") + " · " + SizeText
+        public string Summary => (HasKnownSource ? "" : "旧版快照，来源未知 · ")
+            + CreatedAt.ToString("yyyy-MM-dd HH:mm") + " · " + SizeText
             + " · " + FileCount + " 个文件";
     }
 

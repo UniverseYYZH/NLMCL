@@ -196,6 +196,18 @@
                 </StackPanel>
             </Border>
 
+            <ItemsControl ItemsSource="{Binding LegacySnapshots}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Margin="14,10,14,0">
+                            <TextBlock Text="{Binding Summary}" FontSize="10" Foreground="{DynamicResource Muted}" />
+                            <TextBlock Text="{Binding Title}" FontSize="11" Foreground="{DynamicResource Text}"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
             <!-- 说明 -->
             <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
                     CornerRadius="9" Padding="14,11" Margin="0,10,0,0">

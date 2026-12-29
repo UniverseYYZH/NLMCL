@@ -62,6 +62,7 @@ namespace NLMCL.Core.Snapshots
                 throw new ArgumentException("游戏目录为空。", nameof(minecraftDirectory));
             }
 
+            minecraftDirectory = SnapshotInfo.NormalizeDirectory(minecraftDirectory);
             string dataDirectory = ResolveDataDirectory(minecraftDirectory, versionFolder);
 
             List<string> present = FindPresentItems(dataDirectory);
@@ -73,11 +74,11 @@ namespace NLMCL.Core.Snapshots
                     + "先进入游戏保存一次，或在实例里玩过再备份。");
             }
 
-            return CreateSnapshot(dataDirectory, versionFolder, note, present);
+            return CreateSnapshot(minecraftDirectory, dataDirectory, versionFolder, note, present);
         }
 
         private Task<SnapshotInfo> CreateSnapshot(
-            string dataDirectory, string versionFolder, string note, List<string> present)
+            string minecraftDirectory, string dataDirectory, string versionFolder, string note, List<string> present)
         {
             string folder = string.IsNullOrWhiteSpace(versionFolder) ? "unknown" : versionFolder!;
             string id = BuildId(folder);
@@ -98,6 +99,7 @@ namespace NLMCL.Core.Snapshots
                     ["id"] = id,
                     ["versionId"] = folder,
                     ["folderName"] = folder,
+                    ["gameDirectory"] = minecraftDirectory,
                     ["note"] = note ?? string.Empty,
                     ["createdAt"] = DateTimeOffset.Now.ToString("o", CultureInfo.InvariantCulture),
                     ["sizeBytes"] = size,
@@ -108,7 +110,7 @@ namespace NLMCL.Core.Snapshots
                 File.WriteAllText(Path.Combine(target, MetadataFileName), metadata.ToString());
 
                 return Task.FromResult(new SnapshotInfo(
-                    id, folder, folder, note ?? string.Empty, DateTimeOffset.Now, size, files, present));
+                    id, folder, folder, note ?? string.Empty, DateTimeOffset.Now, size, files, present, minecraftDirectory));
             }
             catch
             {
@@ -132,6 +134,19 @@ namespace NLMCL.Core.Snapshots
                 throw new InvalidOperationException("快照目录不存在：" + source);
             }
 
+            SnapshotInfo? stored = ReadMetadata(source);
+            if (stored == null || !stored.HasKnownSource || !snapshot.HasKnownSource)
+            {
+                throw new InvalidOperationException("快照来源未知，已停止恢复。");
+            }
+            if (!stored.BelongsTo(minecraftDirectory, snapshot.FolderName)
+                || !snapshot.BelongsTo(minecraftDirectory, stored.FolderName))
+            {
+                throw new InvalidOperationException("快照与目标游戏目录或实例不匹配，已停止恢复。");
+            }
+
+            snapshot = stored;
+            minecraftDirectory = SnapshotInfo.NormalizeDirectory(minecraftDirectory);
             string dataDirectory = ResolveDataDirectory(minecraftDirectory, snapshot.FolderName);
 
             // 回滚前先存一份当前状态：否则"回滚错了"就再也回不来
@@ -140,7 +155,7 @@ namespace NLMCL.Core.Snapshots
             {
                 try
                 {
-                    CreateSnapshot(dataDirectory, snapshot.FolderName,
+                    CreateSnapshot(minecraftDirectory, dataDirectory, snapshot.FolderName,
                         "回滚前自动备份（" + snapshot.Title + "）", present).GetAwaiter().GetResult();
                 }
                 catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
@@ -257,7 +272,8 @@ namespace NLMCL.Core.Snapshots
                     created,
                     root.Value<long?>("sizeBytes") ?? 0,
                     root.Value<int?>("fileCount") ?? 0,
-                    items);
+                    items,
+                    root.Value<string>("gameDirectory"));
             }
             catch (Exception)
             {
