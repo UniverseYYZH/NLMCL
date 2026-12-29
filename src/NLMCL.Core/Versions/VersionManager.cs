@@ -18,6 +18,8 @@ namespace NLMCL.Core.Versions
     public sealed class VersionManager : IVersionManager
     {
         private static readonly char[] Forbidden = Path.GetInvalidFileNameChars();
+        private const string CopyPrefix = ".nlmcl-copy-";
+        private const string OwnerSuffix = ".owner";
 
         public Task RenameAsync(
             string minecraftDirectory, string folder, string newName, CancellationToken cancellationToken)
@@ -60,7 +62,29 @@ namespace NLMCL.Core.Versions
             string target = Path.Combine(versions, newName);
 
             string json = PrepareJson(source, folder, newName);
-            string staging = Path.Combine(versions, "~.nlmcl-copy-" + Guid.NewGuid().ToString("N"));
+            string staging = Path.Combine(minecraftDirectory, CopyPrefix + Guid.NewGuid().ToString("N"));
+            string owner = staging + OwnerSuffix;
+            // 旁文件随进程退出释放锁，发布时不会被移入实例。
+            var lease = new FileStream(owner, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            try
+            {
+                byte[] marker = Encoding.ASCII.GetBytes(Path.GetFileName(staging));
+                lease.Write(marker, 0, marker.Length);
+                lease.Flush();
+                CopyAndPublish(source, staging, target, folder, newName, json);
+            }
+            finally
+            {
+                lease.Dispose();
+                if (!Directory.Exists(staging))
+                    TryRemoveOwner(owner);
+            }
+
+            return Task.FromResult(newName);
+        }
+
+        private static void CopyAndPublish(string source, string staging, string target, string folder, string newName, string json)
+        {
             Directory.CreateDirectory(staging);
             try
             {
@@ -72,14 +96,7 @@ namespace NLMCL.Core.Versions
             {
                 try
                 {
-                    // File.Copy 会继承只读属性，只在本次临时副本内解除。
-                    foreach (string file in Directory.EnumerateFiles(staging, "*", SearchOption.AllDirectories))
-                    {
-                        FileAttributes attributes = File.GetAttributes(file);
-                        if ((attributes & FileAttributes.ReadOnly) != 0)
-                            File.SetAttributes(file, attributes & ~FileAttributes.ReadOnly);
-                    }
-                    Directory.Delete(staging, recursive: true);
+                    DeleteCopy(staging);
                 }
                 catch (Exception cleanup)
                 {
@@ -88,7 +105,6 @@ namespace NLMCL.Core.Versions
                 throw;
             }
 
-            return Task.FromResult(newName);
         }
 
         public Task DeleteAsync(string minecraftDirectory, string folder, CancellationToken cancellationToken)
@@ -117,6 +133,63 @@ namespace NLMCL.Core.Versions
             Directory.Delete(target, recursive: true);
 
             return Task.CompletedTask;
+        }
+
+        public static int CleanupAbandonedCopies(string minecraftDirectory)
+        {
+            if (string.IsNullOrWhiteSpace(minecraftDirectory) || !Directory.Exists(minecraftDirectory))
+                return 0;
+
+            int removed = 0;
+            string[] owners;
+            try
+            {
+                owners = Directory.GetFiles(minecraftDirectory, CopyPrefix + "*" + OwnerSuffix);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                return 0;
+            }
+            foreach (string owner in owners)
+            {
+                if (!owner.EndsWith(OwnerSuffix, StringComparison.Ordinal)) continue;
+                string directory = owner.Substring(0, owner.Length - OwnerSuffix.Length);
+                string name = Path.GetFileName(directory);
+                if (!IsCopyStagingName(name))
+                    continue;
+                try
+                {
+                    if ((File.GetAttributes(owner) & FileAttributes.ReparsePoint) != 0) continue;
+                    using (var lease = new FileStream(owner, FileMode.Open, FileAccess.Read, FileShare.None))
+                    {
+                        if (lease.Length != name.Length) continue;
+                        using var reader = new StreamReader(lease, Encoding.ASCII);
+                        if (reader.ReadToEnd() != name) continue;
+                        if (Directory.Exists(directory))
+                        {
+                            DeleteCopy(directory);
+                            removed++;
+                        }
+                    }
+                    TryRemoveOwner(owner);
+                }
+                catch (IOException)
+                {
+                }
+                catch (UnauthorizedAccessException)
+                {
+                }
+            }
+            return removed;
+        }
+
+        private static void TryRemoveOwner(string owner)
+        {
+            try { File.Delete(owner); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                // 已发布的实例不受影响，下次扫描重试。
+            }
         }
 
         public bool IsNameAvailable(string minecraftDirectory, string name, string? ignoreFolder = null)
@@ -258,6 +331,33 @@ namespace NLMCL.Core.Versions
             {
                 CopyDirectory(directory, Path.Combine(target, Path.GetFileName(directory)));
             }
+        }
+
+        private static void DeleteCopy(string path)
+        {
+            if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+                throw new IOException("跳过重解析点：" + path);
+            foreach (string directory in Directory.GetDirectories(path))
+                DeleteCopy(directory);
+            foreach (string file in Directory.GetFiles(path))
+            {
+                FileAttributes attributes = File.GetAttributes(file);
+                if ((attributes & FileAttributes.ReparsePoint) != 0)
+                    throw new IOException("跳过重解析点：" + file);
+                if ((attributes & FileAttributes.ReadOnly) != 0)
+                    File.SetAttributes(file, attributes & ~FileAttributes.ReadOnly);
+                File.Delete(file);
+            }
+            Directory.Delete(path);
+        }
+
+        private static bool IsCopyStagingName(string name)
+        {
+            if (!name.StartsWith(CopyPrefix, StringComparison.Ordinal))
+                return false;
+            string suffix = name.Substring(CopyPrefix.Length);
+            return suffix.Length == 32 && suffix.All(ch =>
+                (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f'));
         }
     }
 }

@@ -16,6 +16,7 @@ using NLMCL.Core.Networking;
 using NLMCL.Core.Servers;
 using NLMCL.Core.Settings;
 using NLMCL.Core.Maintenance;
+using NLMCL.Core.Versions;
 using System.Diagnostics;
 
 namespace NLMCL.App.ViewModels
@@ -6930,6 +6931,7 @@ namespace NLMCL.App.ViewModels
 
                     try
                     {
+                        VersionManager.CleanupAbandonedCopies(directory);
                         IReadOnlyList<MinecraftVersion> versions = await _catalog
                             .GetInstalledAsync(directory, _scanCts.Token)
                             .ConfigureAwait(true);

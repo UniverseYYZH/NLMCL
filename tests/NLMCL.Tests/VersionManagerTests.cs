@@ -193,5 +193,41 @@ namespace NLMCL.Tests
                 Directory.Delete(mc, true);
             }
         }
+
+        [Fact]
+        public void Cleanup_removes_only_strict_abandoned_copy_directories()
+        {
+            string mc = NewMinecraft();
+            try
+            {
+                string valid = Path.Combine(mc, ".nlmcl-copy-0123456789abcdef0123456789abcdef");
+                string keep = Path.Combine(mc, ".nlmcl-copy-not-a-guid");
+                Directory.CreateDirectory(valid);
+                Directory.CreateDirectory(keep);
+                File.WriteAllText(Path.Combine(valid, "payload"), "partial");
+                File.WriteAllText(keep + ".owner", Path.GetFileName(keep));
+                Assert.Equal(0, VersionManager.CleanupAbandonedCopies(mc));
+                Assert.True(Directory.Exists(valid));
+                File.WriteAllText(valid + ".owner", Path.GetFileName(valid));
+                using (File.Open(valid + ".owner", FileMode.Open, FileAccess.Write, FileShare.None))
+                {
+                    Assert.Equal(0, VersionManager.CleanupAbandonedCopies(mc));
+                    Assert.Equal("partial", File.ReadAllText(Path.Combine(valid, "payload")));
+                }
+                string legacy = "~.nlmcl-copy-0123456789abcdef0123456789abcdef";
+                CreateInstance(mc, legacy);
+
+                Assert.Equal(1, VersionManager.CleanupAbandonedCopies(mc));
+                Assert.False(Directory.Exists(valid));
+                Assert.False(File.Exists(valid + ".owner"));
+                Assert.Equal("data", File.ReadAllText(Path.Combine(mc, "versions", legacy, "options.txt")));
+                Assert.True(Directory.Exists(keep));
+                Assert.Equal(0, VersionManager.CleanupAbandonedCopies(mc));
+            }
+            finally
+            {
+                Directory.Delete(mc, true);
+            }
+        }
     }
 }

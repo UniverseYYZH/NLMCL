@@ -85,6 +85,10 @@ namespace NLMCL.Core.Pcl
                 return exact;
             }
 
+            // 旧版复制目录没有归属标记。保留同名 JSON 的正常实例，只禁止回退识别。
+            if (IsCopyStagingName(folderName))
+                return null;
+
             string[] candidates = Directory.GetFiles(folder, "*.json");
             return candidates.Length > 0 ? candidates[0] : null;
         }
@@ -236,6 +240,16 @@ namespace NLMCL.Core.Pcl
         {
             return File.Exists(Path.Combine(folderPath, folderName + ".jar"))
                 || Directory.GetFiles(folderPath, "*.jar").Length > 0;
+        }
+
+        private static bool IsCopyStagingName(string name)
+        {
+            const string prefix = "~.nlmcl-copy-";
+            if (!name.StartsWith(prefix, StringComparison.Ordinal))
+                return false;
+            string suffix = name.Substring(prefix.Length);
+            return suffix.Length == 32 && suffix.All(ch =>
+                (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f'));
         }
     }
 }
