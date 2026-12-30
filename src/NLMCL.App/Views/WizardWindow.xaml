@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:NLMCL.App"
         Title="NLMCL · 首次使用"
-        Width="620" Height="470"
+        Width="640" Height="520" Background="{DynamicResource Bg}"
         WindowStartupLocation="CenterScreen"
         ResizeMode="NoResize"
         FontFamily="{DynamicResource UiFont}">
@@ -26,20 +26,22 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="0">
+        <Border Grid.Row="0" Background="{DynamicResource FrameRed}" BorderBrush="{DynamicResource FrameYellow}" BorderThickness="5,0,0,0" CornerRadius="12" Padding="18,16">
+        <StackPanel>
             <TextBlock Text="第一次使用，先做三件事" FontSize="20" FontWeight="Bold"
-                       Foreground="{DynamicResource Text}" />
+                       Foreground="{DynamicResource FrameText}" />
             <TextBlock Text="① 选游戏目录   ② 检查 Java   ③ 登录（可跳过）"
-                       FontSize="11.5" Foreground="{DynamicResource Muted}" Margin="0,6,0,0" />
+                       FontSize="11.5" Foreground="{DynamicResource FrameMuted}" Margin="0,6,0,0" />
         </StackPanel>
+        </Border>
 
         <!-- 第 1 步：目录 -->
-        <StackPanel Grid.Row="1" Margin="0,20,0,0"
+        <StackPanel Grid.Row="1" Margin="0,16,0,0"
                     Visibility="{Binding IsStep1, Converter={StaticResource BoolToVisibility}}">
             <TextBlock Text="Minecraft 游戏目录（.minecraft）" FontSize="12" FontWeight="SemiBold"
                        Foreground="{DynamicResource Text}" />
             <TextBlock Text="通常在这里：%APPDATA%\.minecraft；自定义整合包可以另选目录。"
-                       FontSize="10.5" Foreground="{DynamicResource Muted}" Margin="0,4,0,10" />
+                       FontSize="11" Foreground="{DynamicResource Muted}" Margin="0,4,0,10" />
 
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -67,10 +69,10 @@
             <TextBlock Text="Java 检测" FontSize="12" FontWeight="SemiBold"
                        Foreground="{DynamicResource Text}" />
             <TextBlock Text="没有 Java 也能继续：启动时会自动下载（需要联网）。"
-                       FontSize="10.5" Foreground="{DynamicResource Muted}" Margin="0,4,0,10" />
+                       FontSize="11" Foreground="{DynamicResource Muted}" Margin="0,4,0,10" />
 
             <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource BorderColor}"
-                    BorderThickness="1" CornerRadius="8" Padding="12,10" Height="170">
+                    BorderThickness="1" CornerRadius="8" Padding="12,10" Height="128">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <ItemsControl ItemsSource="{Binding Javas}">
                         <ItemsControl.ItemTemplate>
@@ -94,7 +96,7 @@
             <TextBlock Text="登录（可选）" FontSize="12" FontWeight="SemiBold"
                        Foreground="{DynamicResource Text}" />
             <TextBlock Text="填一个名字就能以离线模式进游戏；外置登录 / 微软登录可以在启动后从侧栏账号卡进入。"
-                       FontSize="10.5" Foreground="{DynamicResource Muted}" Margin="0,4,0,10" />
+                       FontSize="11" Foreground="{DynamicResource Muted}" Margin="0,4,0,10" />
 
             <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource BorderColor}"
                     BorderThickness="1" CornerRadius="6" Padding="10,7" Width="260" HorizontalAlignment="Left">
@@ -106,7 +108,7 @@
 
         <!-- 状态 + 按钮 -->
         <StackPanel Grid.Row="2" Margin="0,14,0,0">
-            <TextBlock Text="{Binding StatusText}" FontSize="10.5"
+            <TextBlock Text="{Binding StatusText}" FontSize="11"
                        Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,12" />
 
             <Grid>

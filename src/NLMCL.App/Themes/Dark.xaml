@@ -4,30 +4,35 @@
         深色主题：只覆盖 Design.xaml 里的颜色键。
         所有界面都通过 DynamicResource 取色，所以运行期换这份字典即可即时生效。
     -->
-    <SolidColorBrush x:Key="Bg" Color="#101512" />
-    <SolidColorBrush x:Key="Card" Color="#19211B" />
-    <SolidColorBrush x:Key="Surface" Color="#202A22" />
-    <SolidColorBrush x:Key="BorderColor" Color="#2C3830" />
-    <SolidColorBrush x:Key="Text" Color="#E7EFE9" />
-    <SolidColorBrush x:Key="Muted" Color="#A3B1A7" />
-    <SolidColorBrush x:Key="Faint" Color="#7A887E" />
-    <SolidColorBrush x:Key="Primary" Color="#5EC0B5" />
-    <SolidColorBrush x:Key="PrimarySoft" Color="#203330" />
-    <SolidColorBrush x:Key="SidebarBg" Color="#0C1310" />
-    <SolidColorBrush x:Key="SidebarActive" Color="#1B3226" />
-    <SolidColorBrush x:Key="SidebarHover" Color="#16241B" />
+    <SolidColorBrush x:Key="Bg" Color="#171619" />
+    <SolidColorBrush x:Key="Card" Color="#242226" />
+    <SolidColorBrush x:Key="Surface" Color="#302D32" />
+    <SolidColorBrush x:Key="BorderColor" Color="#514A51" />
+    <SolidColorBrush x:Key="Text" Color="#FFF9F7" />
+    <SolidColorBrush x:Key="Muted" Color="#D3C9CB" />
+    <SolidColorBrush x:Key="Faint" Color="#BDAEB2" />
+    <SolidColorBrush x:Key="Primary" Color="#FF929A" />
+    <SolidColorBrush x:Key="PrimarySoft" Color="#512730" />
+    <SolidColorBrush x:Key="SidebarBg" Color="#771326" />
+    <SolidColorBrush x:Key="SidebarActive" Color="#571120" />
+    <SolidColorBrush x:Key="SidebarHover" Color="#671023" />
     <SolidColorBrush x:Key="SidebarLogoBg" Color="#202A22" />
-    <SolidColorBrush x:Key="SidebarAccountBg" Color="#0C1310" />
+    <SolidColorBrush x:Key="SidebarAccountBg" Color="#530E20" />
     <SolidColorBrush x:Key="SidebarText" Color="#EFF7F1" />
-    <SolidColorBrush x:Key="SidebarMuted" Color="#90A396" />
+    <SolidColorBrush x:Key="SidebarMuted" Color="#FFE7E6" />
     <SolidColorBrush x:Key="SidebarFaint" Color="#55635A" />
-    <SolidColorBrush x:Key="Amber" Color="#E0A33A" />
-    <SolidColorBrush x:Key="AmberBg" Color="#2E2517" />
-    <SolidColorBrush x:Key="AmberBorder" Color="#4A3B22" />
-    <SolidColorBrush x:Key="Snapshot" Color="#E5B25B" />
-    <SolidColorBrush x:Key="SnapshotBg" Color="#2C2418" />
-    <SolidColorBrush x:Key="Old" Color="#9BA79E" />
-    <SolidColorBrush x:Key="OldBg" Color="#232B25" />
-    <SolidColorBrush x:Key="Error" Color="#F2726A" />
-    <SolidColorBrush x:Key="OnPrimary" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Amber" Color="#FFDA74" />
+    <SolidColorBrush x:Key="AmberBg" Color="#402F18" />
+    <SolidColorBrush x:Key="AmberBorder" Color="#AB8040" />
+    <SolidColorBrush x:Key="Snapshot" Color="#FFDA74" />
+    <SolidColorBrush x:Key="SnapshotBg" Color="#493615" />
+    <SolidColorBrush x:Key="Old" Color="#D5C9D0" />
+    <SolidColorBrush x:Key="OldBg" Color="#363136" />
+    <SolidColorBrush x:Key="Error" Color="#FF9D90" />
+    <SolidColorBrush x:Key="OnPrimary" Color="#310911" />
+    <SolidColorBrush x:Key="FrameRed" Color="#771326" />
+    <SolidColorBrush x:Key="FrameRedDeep" Color="#530E20" />
+    <SolidColorBrush x:Key="FrameYellow" Color="#FFD044" />
+    <SolidColorBrush x:Key="FrameText" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="FrameMuted" Color="#FFE7E6" />
 </ResourceDictionary>

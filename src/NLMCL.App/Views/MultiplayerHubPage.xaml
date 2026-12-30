@@ -42,10 +42,11 @@
                 </Setter>
             </Style>
             <Style x:Key="HubModeCard" TargetType="Button">
-                <Setter Property="Background" Value="#F7ECD9" />
+                <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocusVisual}" />
+                <Setter Property="Background" Value="{DynamicResource Card}" />
                 <Setter Property="Foreground" Value="{DynamicResource Text}" />
                 <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
-                <Setter Property="BorderThickness" Value="1.5" />
+                <Setter Property="BorderThickness" Value="1" />
                 <Setter Property="Padding" Value="10,8" />
                 <Setter Property="Margin" Value="2" />
                 <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -68,11 +69,11 @@
                                 <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}"
                                              Value="active">
                                     <Setter TargetName="Bd" Property="Background"
-                                            Value="{DynamicResource Card}" />
+                                            Value="{DynamicResource PrimarySoft}" />
                                     <Setter TargetName="Bd" Property="BorderBrush"
-                                            Value="{DynamicResource FrameRed}" />
+                                            Value="{DynamicResource Primary}" />
                                     <Setter TargetName="Bd" Property="BorderThickness" Value="2" />
-                                    <Setter Property="Foreground" Value="{DynamicResource FrameRed}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource Primary}" />
                                     <Setter Property="FontWeight" Value="SemiBold" />
                                 </DataTrigger>
                             </ControlTemplate.Triggers>
@@ -83,20 +84,19 @@
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <Grid Margin="26,18,26,12">
+    <Grid Margin="0">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0" Margin="0,0,0,8">
-            <TextBlock Text="MULTIPLAYER / LAN + DIRECT" FontSize="9"
+            <TextBlock Text="MULTIPLAYER / LAN + DIRECT" FontSize="11"
                        Foreground="{DynamicResource Faint}" />
             <Grid Margin="0,1,0,0">
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="联机" FontSize="26" FontWeight="Bold"
-                               Foreground="{DynamicResource Text}" />
-                    <TextBlock Text="ROOMS &amp; SERVERS" FontSize="10"
+                    <TextBlock Text="联机" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="ROOMS &amp; SERVERS" FontSize="11"
                                FontFamily="Consolas"
                                Foreground="{DynamicResource Faint}"
                                VerticalAlignment="Bottom" Margin="8,0,0,4" />
@@ -106,10 +106,9 @@
                         BorderBrush="{DynamicResource BorderColor}"
                         BorderThickness="1" CornerRadius="10" Padding="10,5">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE8AB;" FontFamily="Segoe MDL2 Assets"
-                                   FontSize="11" Foreground="{DynamicResource FrameRed}"
-                                   VerticalAlignment="Center" />
-                        <TextBlock Text="点击卡片切换模式" FontSize="10"
+                        <Path Style="{StaticResource LineIcon}" Data="{StaticResource IconSwitch}"
+                                   Width="14" Height="14" />
+                        <TextBlock Text="点击卡片切换模式" FontSize="11"
                                    Foreground="{DynamicResource Muted}"
                                    VerticalAlignment="Center" Margin="6,0,0,0" />
                     </StackPanel>
@@ -141,14 +140,13 @@
                             <Border Width="30" Height="30" CornerRadius="8"
                                     Background="{DynamicResource PrimarySoft}"
                                     VerticalAlignment="Center">
-                                <TextBlock Text="&#xE968;" FontFamily="Segoe MDL2 Assets"
-                                           FontSize="15" Foreground="{DynamicResource Primary}"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Path Style="{StaticResource LineIcon}" Data="{StaticResource IconServer}"
+                                           Width="15" Height="15" />
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="8,0,0,0">
                                 <TextBlock Text="局域网联机" FontSize="13.5" FontWeight="SemiBold"
                                            Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                                <TextBlock Text="直连、开房/加入与常用线路" FontSize="9.5"
+                                <TextBlock Text="直连、开房/加入与常用线路" FontSize="11"
                                            Foreground="{DynamicResource Muted}" Margin="0,2,0,0" />
                             </StackPanel>
                         </Grid>
@@ -166,14 +164,13 @@
                             <Border Width="30" Height="30" CornerRadius="8"
                                     Background="{DynamicResource AmberBg}"
                                     VerticalAlignment="Center">
-                                <TextBlock Text="&#xE701;" FontFamily="Segoe MDL2 Assets"
-                                           FontSize="15" Foreground="{DynamicResource Amber}"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Path Style="{StaticResource LineIcon}" Data="{StaticResource IconMultiplayer}"
+                                           Width="15" Height="15" Stroke="{DynamicResource Amber}" />
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="8,0,0,0">
                                 <TextBlock Text="局域网扫描" FontSize="13.5" FontWeight="SemiBold"
                                            Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                                <TextBlock Text="发现同一网段的房间" FontSize="9.5"
+                                <TextBlock Text="发现同一网段的房间" FontSize="11"
                                            Foreground="{DynamicResource Muted}" Margin="0,2,0,0" />
                             </StackPanel>
                         </Grid>

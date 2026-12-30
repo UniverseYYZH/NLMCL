@@ -13,6 +13,7 @@ namespace NLMCL.App.Services
         public bool Confirm(string title, string message)
         {
             MessageBoxResult result = MessageBox.Show(
+                Application.Current?.MainWindow,
                 message,
                 title,
                 MessageBoxButton.YesNo,
@@ -25,21 +26,37 @@ namespace NLMCL.App.Services
         /// <summary>输入一行文本（重命名/复制实例用）。取消返回 null。</summary>
         public string? Prompt(string title, string message, string initialValue)
         {
+            Window? owner = Application.Current?.MainWindow;
             Window window = new Window
             {
                 Title = title,
-                Width = 420,
+                Width = 460,
+                Owner = owner?.IsVisible == true ? owner : null,
                 SizeToContent = SizeToContent.Height,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 ResizeMode = ResizeMode.NoResize,
                 ShowInTaskbar = false
             };
 
-            StackPanel panel = new StackPanel { Margin = new Thickness(18) };
+            // 跟随主窗口当前主题，保留系统确认框的默认“否”和警告图标。
+            if (window.Owner != null)
+            {
+                foreach (ResourceDictionary dictionary in window.Owner.Resources.MergedDictionaries)
+                {
+                    window.Resources.MergedDictionaries.Add(dictionary);
+                }
+            }
+
+            window.SetResourceReference(Control.BackgroundProperty, "Card");
+            window.SetResourceReference(Control.ForegroundProperty, "Text");
+            window.SetResourceReference(Control.FontFamilyProperty, "UiFont");
+            StackPanel panel = new StackPanel { Margin = new Thickness(24) };
 
             panel.Children.Add(new TextBlock
             {
                 Text = message,
+                FontSize = 14,
+                FontWeight = FontWeights.SemiBold,
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 0, 0, 10)
             });
@@ -47,7 +64,7 @@ namespace NLMCL.App.Services
             TextBox input = new TextBox
             {
                 Text = initialValue ?? string.Empty,
-                Padding = new Thickness(6, 4, 6, 4)
+                Padding = new Thickness(10, 8, 10, 8)
             };
 
             panel.Children.Add(input);
@@ -64,7 +81,7 @@ namespace NLMCL.App.Services
                 Content = "确定",
                 IsDefault = true,
                 MinWidth = 76,
-                Padding = new Thickness(10, 4, 10, 4)
+                Padding = new Thickness(14, 8, 14, 8)
             };
 
             Button cancel = new Button
@@ -73,8 +90,11 @@ namespace NLMCL.App.Services
                 IsCancel = true,
                 MinWidth = 76,
                 Margin = new Thickness(8, 0, 0, 0),
-                Padding = new Thickness(10, 4, 10, 4)
+                Padding = new Thickness(14, 8, 14, 8)
             };
+
+            ok.SetResourceReference(FrameworkElement.StyleProperty, "PrimaryButton");
+            cancel.SetResourceReference(FrameworkElement.StyleProperty, "GhostButton");
 
             ok.Click += (sender, args) =>
             {

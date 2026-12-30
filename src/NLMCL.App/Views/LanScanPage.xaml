@@ -36,7 +36,7 @@
             </StackPanel>
         </StackPanel>
 
-        <Border Grid.Row="1" Style="{StaticResource CardStyle}" Padding="8" Margin="0,16,0,0">
+        <Border Grid.Row="1" Style="{StaticResource CardStyle}" Padding="12" Margin="0,10,0,0">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <ItemsControl ItemsSource="{Binding Rooms}">
                     <ItemsControl.ItemTemplate>
@@ -95,10 +95,11 @@
                 </Style>
             </Border.Style>
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Path Style="{StaticResource LineIcon}" Data="{StaticResource IconMultiplayer}" Width="28" Height="28" Margin="0,0,0,12" />
                 <TextBlock Text="还没有发现局域网房间" FontSize="14" FontWeight="SemiBold"
                            Foreground="{DynamicResource Text}" HorizontalAlignment="Center" />
                 <TextBlock Text="让对方在游戏里按 Esc →「对局域网开放」，并确保在同一 WiFi / 网段。"
-                           FontSize="10" Foreground="{DynamicResource Muted}" Margin="0,6,0,0"
+                           FontSize="11" Foreground="{DynamicResource Muted}" Margin="0,6,0,0"
                            TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" />
                 <Button Content="开始扫描" Style="{StaticResource PrimaryButton}" Padding="16,7"
                         Margin="0,12,0,0" HorizontalAlignment="Center"
@@ -109,21 +110,21 @@
         <StackPanel Grid.Row="2" Margin="2,10,0,0">
             <TextBlock Text="{Binding StatusText}" FontSize="11"
                        Foreground="{DynamicResource Muted}" TextWrapping="Wrap" />
-            <TextBlock Text="{Binding ScanDetailsText}" FontSize="9.5"
+            <TextBlock Text="{Binding ScanDetailsText}" FontSize="11"
                        Foreground="{DynamicResource Faint}" TextWrapping="Wrap" Margin="0,4,0,0"
                        Visibility="{Binding HasScanDetails, Converter={StaticResource BoolToVisibility}}" />
         </StackPanel>
 
         <Grid x:Name="QrOverlay" Grid.RowSpan="3" Panel.ZIndex="999"
-              Background="#66000000" Visibility="Collapsed">
+              Background="{DynamicResource Scrim}" Visibility="Collapsed">
             <Border Background="{DynamicResource Card}"
                     BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
-                    CornerRadius="12" Padding="20" Width="320"
+                    CornerRadius="12" Padding="20" Width="348"
                     HorizontalAlignment="Center" VerticalAlignment="Center">
                 <StackPanel>
                     <TextBlock Text="扫码复制服务器地址" FontSize="13" FontWeight="SemiBold"
                                Foreground="{DynamicResource Text}" />
-                    <TextBlock Text="地址（IP:端口）" FontSize="9.5"
+                    <TextBlock Text="地址（IP:端口）" FontSize="11"
                                Foreground="{DynamicResource Muted}" Margin="0,10,0,0" />
                     <TextBox x:Name="QrAddressBox" Margin="0,5,0,0" Padding="8,6"
                              FontSize="11" />

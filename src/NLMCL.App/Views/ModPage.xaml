@@ -37,19 +37,19 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0">
-            <TextBlock Text="{Binding InstanceText}" FontSize="11.5"
+            <TextBlock Text="{Binding InstanceText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding InstanceText}" FontSize="11.5"
                        Foreground="{DynamicResource Muted}" Margin="0,0,0,8" />
 
             <StackPanel Orientation="Horizontal">
                 <Button Content="刷新" Style="{StaticResource GhostButton}" Padding="14,7"
                         Command="{Binding RefreshCommand}"
                         IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}" />
-                <Button Content="检查更新" Style="{StaticResource GhostButton}" Padding="14,7"
+                <Button Content="检查更新" Style="{StaticResource PrimaryButton}" Padding="14,7"
                         Margin="8,0,0,0" Command="{Binding CheckUpdatesCommand}"
                         IsEnabled="{Binding IsCheckingUpdates, Converter={StaticResource InverseBool}}" />
                 <Button Content="打开 mods 目录" Style="{StaticResource GhostButton}" Padding="14,7"
                         Margin="8,0,0,0" Command="{Binding OpenModsFolderCommand}" />
-                <TextBlock Text="{Binding ModsDirectoryText}" FontSize="9.5"
+                <TextBlock Text="{Binding ModsDirectoryText}" FontSize="11"
                            Foreground="{DynamicResource Faint}" Margin="12,0,0,0"
                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                            MaxWidth="520" ToolTip="{Binding ModsDirectoryText}" />
@@ -60,22 +60,22 @@
                     BorderBrush="{DynamicResource AmberBorder}" BorderThickness="1"
                     Visibility="{Binding HasRendererMods, Converter={StaticResource BoolToVisibility}}">
                 <StackPanel>
-                    <TextBlock Text="渲染器 / 优化 Mod" FontSize="10" FontWeight="SemiBold"
+                    <TextBlock Text="渲染器 / 优化 Mod" FontSize="11" FontWeight="SemiBold"
                                Foreground="{DynamicResource Amber}" />
-                    <TextBlock Text="{Binding RendererSummary}" FontSize="10.5"
+                    <TextBlock Text="{Binding RendererSummary}" FontSize="11"
                                Foreground="{DynamicResource Text}" Margin="0,4,0,0" TextWrapping="Wrap" />
                     <Border Margin="0,6,0,0" Padding="9,6" CornerRadius="6"
                             Background="{DynamicResource AmberBg}"
                             BorderBrush="{DynamicResource Error}" BorderThickness="1"
                             Visibility="{Binding HasRendererWarning, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="{Binding RendererWarning}" FontSize="10"
+                        <TextBlock Text="{Binding RendererWarning}" FontSize="11"
                                    Foreground="{DynamicResource Error}" TextWrapping="Wrap" />
                     </Border>
                 </StackPanel>
             </Border>
         </StackPanel>
 
-        <Border Grid.Row="1" Style="{StaticResource CardStyle}" Padding="8" Margin="0,16,0,0">
+        <Border Grid.Row="1" Style="{StaticResource CardStyle}" Padding="12" Margin="0,12,0,0">
                 <ListBox ItemsSource="{Binding Mods}"
                          ItemContainerStyle="{StaticResource ModListItemStyle}"
                          Background="Transparent" BorderThickness="0" Padding="0"
@@ -99,7 +99,7 @@
                                         <TextBlock Text="{Binding DisplayName}" FontSize="13.5"
                                                    FontWeight="SemiBold" Foreground="{DynamicResource Text}"
                                                    TextTrimming="CharacterEllipsis" />
-                                        <TextBlock FontSize="10.5" Foreground="{DynamicResource Muted}"
+                                        <TextBlock FontSize="11" Foreground="{DynamicResource Muted}"
                                                    Margin="0,3,0,0" TextWrapping="Wrap">
                                             <TextBlock.Text>
                                                 <MultiBinding StringFormat="{}{0} · {1} · {2} · {3}">
@@ -110,9 +110,9 @@
                                                 </MultiBinding>
                                             </TextBlock.Text>
                                         </TextBlock>
-                                        <TextBlock Text="{Binding UpdateText}" FontSize="10.5"
+                                        <TextBlock Text="{Binding UpdateText}" FontSize="11"
                                                    Foreground="{DynamicResource Primary}" Margin="0,2,0,0" />
-                    <TextBlock Text="{Binding DependencyText}" FontSize="10.5"
+                    <TextBlock Text="{Binding DependencyText}" FontSize="11"
                                Foreground="{DynamicResource Error}" Margin="0,2,0,0" TextWrapping="Wrap"
                                Visibility="{Binding HasMissingDependencies, Converter={StaticResource BoolToVisibility}}" />
                                         <Button Content="补装前置" Style="{StaticResource GhostButton}"
@@ -128,7 +128,7 @@
                                                 Command="{Binding DataContext.ToggleCommand,
                                                                   RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}" />
-                                        <Button Content="删除" Style="{StaticResource GhostButton}"
+                                        <Button Content="删除" Style="{StaticResource DangerButton}"
                                                 Padding="10,5" Margin="6,0,0,0"
                                                 Command="{Binding DataContext.DeleteCommand,
                                                                   RelativeSource={RelativeSource AncestorType=UserControl}}"

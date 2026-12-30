@@ -13,13 +13,13 @@
     <SolidColorBrush x:Key="Faint" Color="#E3E9EF" />
     <SolidColorBrush x:Key="Primary" Color="#FFD84D" />
     <SolidColorBrush x:Key="PrimarySoft" Color="#3B3210" />
-    <SolidColorBrush x:Key="SidebarBg" Color="#0B0E12" />
-    <SolidColorBrush x:Key="SidebarActive" Color="#332B00" />
-    <SolidColorBrush x:Key="SidebarHover" Color="#1A2027" />
+    <SolidColorBrush x:Key="SidebarBg" Color="#610E20" />
+    <SolidColorBrush x:Key="SidebarActive" Color="#390814" />
+    <SolidColorBrush x:Key="SidebarHover" Color="#6F1125" />
     <SolidColorBrush x:Key="SidebarLogoBg" Color="#20262E" />
-    <SolidColorBrush x:Key="SidebarAccountBg" Color="#181D23" />
+    <SolidColorBrush x:Key="SidebarAccountBg" Color="#390814" />
     <SolidColorBrush x:Key="SidebarText" Color="#FFFFFF" />
-    <SolidColorBrush x:Key="SidebarMuted" Color="#D7DEE5" />
+    <SolidColorBrush x:Key="SidebarMuted" Color="#FFFFFF" />
     <SolidColorBrush x:Key="SidebarFaint" Color="#AEB8C2" />
     <SolidColorBrush x:Key="Amber" Color="#FFD84D" />
     <SolidColorBrush x:Key="AmberBg" Color="#332B00" />
@@ -28,6 +28,11 @@
     <SolidColorBrush x:Key="SnapshotBg" Color="#332B00" />
     <SolidColorBrush x:Key="Old" Color="#D7DEE5" />
     <SolidColorBrush x:Key="OldBg" Color="#20262E" />
-    <SolidColorBrush x:Key="Error" Color="#FF8A80" />
+    <SolidColorBrush x:Key="Error" Color="#FF9D97" />
     <SolidColorBrush x:Key="OnPrimary" Color="#111111" />
+    <SolidColorBrush x:Key="FrameRed" Color="#610E20" />
+    <SolidColorBrush x:Key="FrameRedDeep" Color="#390814" />
+    <SolidColorBrush x:Key="FrameYellow" Color="#FFE372" />
+    <SolidColorBrush x:Key="FrameText" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="FrameMuted" Color="#FFFFFF" />
 </ResourceDictionary>
