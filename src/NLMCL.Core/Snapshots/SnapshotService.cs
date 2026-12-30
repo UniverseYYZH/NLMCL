@@ -25,6 +25,10 @@ namespace NLMCL.Core.Snapshots
         public const string MetadataFileName = "snapshot.json";
 
         private readonly IAppPaths _paths;
+        // 防止同秒创建争用快照 ID，以及恢复时删除正在读取的快照。
+        private readonly SemaphoreSlim _writes = new(1, 1);
+
+        internal Action<string>? FileCopied { get; set; }
 
         public SnapshotService(IAppPaths paths)
         {
@@ -32,17 +36,21 @@ namespace NLMCL.Core.Snapshots
         }
 
         public Task<IReadOnlyList<SnapshotInfo>> ListAsync(CancellationToken cancellationToken)
+            => Task.Run(() => ListCore(cancellationToken), cancellationToken);
+
+        private IReadOnlyList<SnapshotInfo> ListCore(CancellationToken cancellationToken)
         {
             List<SnapshotInfo> result = new List<SnapshotInfo>();
 
             string root = _paths.SnapshotDirectory;
             if (!Directory.Exists(root))
             {
-                return Task.FromResult<IReadOnlyList<SnapshotInfo>>(result);
+                return result;
             }
 
-            foreach (string directory in Directory.GetDirectories(root))
+            foreach (string directory in Directory.EnumerateDirectories(root))
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 SnapshotInfo? info = ReadMetadata(directory);
                 if (info != null)
                 {
@@ -50,11 +58,23 @@ namespace NLMCL.Core.Snapshots
                 }
             }
 
-            return Task.FromResult<IReadOnlyList<SnapshotInfo>>(
-                result.OrderByDescending(item => item.CreatedAt).ToList());
+            cancellationToken.ThrowIfCancellationRequested();
+            return result.OrderByDescending(item => item.CreatedAt).ToList();
         }
 
-        public Task<SnapshotInfo> CreateAsync(
+        public async Task<SnapshotInfo> CreateAsync(
+            string minecraftDirectory, string versionFolder, string note, CancellationToken cancellationToken)
+        {
+            await _writes.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                return await Task.Run(() => CreateCore(minecraftDirectory, versionFolder, note, cancellationToken),
+                    cancellationToken).ConfigureAwait(false);
+            }
+            finally { _writes.Release(); }
+        }
+
+        private SnapshotInfo CreateCore(
             string minecraftDirectory, string versionFolder, string note, CancellationToken cancellationToken)
         {
             if (string.IsNullOrWhiteSpace(minecraftDirectory))
@@ -63,9 +83,9 @@ namespace NLMCL.Core.Snapshots
             }
 
             minecraftDirectory = SnapshotInfo.NormalizeDirectory(minecraftDirectory);
-            string dataDirectory = ResolveDataDirectory(minecraftDirectory, versionFolder);
+            string dataDirectory = ResolveDataDirectory(minecraftDirectory, versionFolder, cancellationToken);
 
-            List<string> present = FindPresentItems(dataDirectory);
+            List<string> present = FindPresentItems(dataDirectory, cancellationToken);
 
             if (present.Count == 0)
             {
@@ -74,25 +94,36 @@ namespace NLMCL.Core.Snapshots
                     + "先进入游戏保存一次，或在实例里玩过再备份。");
             }
 
-            return CreateSnapshot(minecraftDirectory, dataDirectory, versionFolder, note, present);
+            cancellationToken.ThrowIfCancellationRequested();
+            return CreateSnapshot(minecraftDirectory, dataDirectory, versionFolder, note, present, cancellationToken);
         }
 
-        private Task<SnapshotInfo> CreateSnapshot(
-            string minecraftDirectory, string dataDirectory, string versionFolder, string note, List<string> present)
+        private SnapshotInfo CreateSnapshot(
+            string minecraftDirectory, string dataDirectory, string versionFolder, string note, List<string> present,
+            CancellationToken cancellationToken)
         {
             string folder = string.IsNullOrWhiteSpace(versionFolder) ? "unknown" : versionFolder!;
-            string id = BuildId(folder);
+            string id = BuildId(folder, cancellationToken);
             string target = Path.Combine(_paths.SnapshotDirectory, id);
 
+            cancellationToken.ThrowIfCancellationRequested();
+            Directory.CreateDirectory(target);
             try
             {
-                Directory.CreateDirectory(target);
+                long size = 0;
+                int files = 0;
                 foreach (string item in present)
                 {
-                    CopyItem(Path.Combine(dataDirectory, item), Path.Combine(target, item));
+                    cancellationToken.ThrowIfCancellationRequested();
+                    CopyItem(Path.Combine(dataDirectory, item), Path.Combine(target, item), cancellationToken,
+                        file =>
+                        {
+                            size += new FileInfo(file).Length;
+                            files++;
+                        });
                 }
 
-                (long size, int files) = Measure(target);
+                cancellationToken.ThrowIfCancellationRequested();
 
                 JObject metadata = new JObject
                 {
@@ -107,10 +138,13 @@ namespace NLMCL.Core.Snapshots
                     ["items"] = new JArray(present)
                 };
 
-                File.WriteAllText(Path.Combine(target, MetadataFileName), metadata.ToString());
+                string pending = Path.Combine(target, MetadataFileName + ".tmp");
+                File.WriteAllText(pending, metadata.ToString());
+                cancellationToken.ThrowIfCancellationRequested();
+                File.Move(pending, Path.Combine(target, MetadataFileName));
 
-                return Task.FromResult(new SnapshotInfo(
-                    id, folder, folder, note ?? string.Empty, DateTimeOffset.Now, size, files, present, minecraftDirectory));
+                return new SnapshotInfo(
+                    id, folder, folder, note ?? string.Empty, DateTimeOffset.Now, size, files, present, minecraftDirectory);
             }
             catch
             {
@@ -120,7 +154,19 @@ namespace NLMCL.Core.Snapshots
             }
         }
 
-        public Task RestoreAsync(
+        public async Task RestoreAsync(
+            SnapshotInfo snapshot, string minecraftDirectory, CancellationToken cancellationToken)
+        {
+            await _writes.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                await Task.Run(() => RestoreCore(snapshot, minecraftDirectory, cancellationToken),
+                    cancellationToken).ConfigureAwait(false);
+            }
+            finally { _writes.Release(); }
+        }
+
+        private void RestoreCore(
             SnapshotInfo snapshot, string minecraftDirectory, CancellationToken cancellationToken)
         {
             if (snapshot == null)
@@ -147,16 +193,16 @@ namespace NLMCL.Core.Snapshots
 
             snapshot = stored;
             minecraftDirectory = SnapshotInfo.NormalizeDirectory(minecraftDirectory);
-            string dataDirectory = ResolveDataDirectory(minecraftDirectory, snapshot.FolderName);
+            string dataDirectory = ResolveDataDirectory(minecraftDirectory, snapshot.FolderName, cancellationToken);
 
             // 回滚前先存一份当前状态：否则"回滚错了"就再也回不来
-            List<string> present = FindPresentItems(dataDirectory);
+            List<string> present = FindPresentItems(dataDirectory, cancellationToken);
             if (present.Count > 0)
             {
                 try
                 {
                     CreateSnapshot(minecraftDirectory, dataDirectory, snapshot.FolderName,
-                        "回滚前自动备份（" + snapshot.Title + "）", present).GetAwaiter().GetResult();
+                        "回滚前自动备份（" + snapshot.Title + "）", present, cancellationToken);
                 }
                 catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
                 {
@@ -164,6 +210,8 @@ namespace NLMCL.Core.Snapshots
                 }
             }
 
+            // 提交点：保护快照已完成，开始替换后不再因取消而中断。
+            cancellationToken.ThrowIfCancellationRequested();
             Directory.CreateDirectory(dataDirectory);
 
             foreach (string item in snapshot.Items.Count > 0 ? snapshot.Items : Items)
@@ -176,13 +224,21 @@ namespace NLMCL.Core.Snapshots
 
                 string to = Path.Combine(dataDirectory, item);
                 DeleteIfExists(to);
-                CopyItem(from, to);
+                CopyItem(from, to, CancellationToken.None);
             }
-
-            return Task.CompletedTask;
         }
 
-        public Task DeleteAsync(string snapshotId, CancellationToken cancellationToken)
+        public async Task DeleteAsync(string snapshotId, CancellationToken cancellationToken)
+        {
+            await _writes.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                await Task.Run(() => DeleteCore(snapshotId, cancellationToken), cancellationToken).ConfigureAwait(false);
+            }
+            finally { _writes.Release(); }
+        }
+
+        private void DeleteCore(string snapshotId, CancellationToken cancellationToken)
         {
             if (string.IsNullOrWhiteSpace(snapshotId))
             {
@@ -190,15 +246,19 @@ namespace NLMCL.Core.Snapshots
             }
 
             string target = Path.Combine(_paths.SnapshotDirectory, snapshotId);
-            TryDeleteDirectory(target);
-            return Task.CompletedTask;
+            if (!Directory.Exists(target)) return;
+            cancellationToken.ThrowIfCancellationRequested();
+            // 先撤下元数据，即使后续文件被占用，残缺快照也不会重新出现在列表中。
+            File.Delete(Path.Combine(target, MetadataFileName));
+            Directory.Delete(target, recursive: true);
         }
 
         /// <summary>
         /// 隔离实例的数据在 <c>versions\&lt;实例&gt;\</c>，非隔离在 <c>.minecraft</c> 根。
         /// 两边都看，哪边真的有东西就用哪边（隔离目录优先）。
         /// </summary>
-        internal static string ResolveDataDirectory(string minecraftDirectory, string versionFolder)
+        internal static string ResolveDataDirectory(string minecraftDirectory, string versionFolder,
+            CancellationToken cancellationToken = default)
         {
             if (!string.IsNullOrWhiteSpace(versionFolder))
             {
@@ -212,7 +272,7 @@ namespace NLMCL.Core.Snapshots
                         "实例目录不存在，已停止回滚：" + isolated);
                 }
 
-                if (FindPresentItems(isolated).Count > 0)
+                if (FindPresentItems(isolated, cancellationToken).Count > 0)
                 {
                     return isolated;
                 }
@@ -221,7 +281,7 @@ namespace NLMCL.Core.Snapshots
             return minecraftDirectory;
         }
 
-        private string BuildId(string folder)
+        private string BuildId(string folder, CancellationToken cancellationToken)
         {
             string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
             string safe = SafeName(folder);
@@ -231,6 +291,7 @@ namespace NLMCL.Core.Snapshots
             int suffix = 1;
             while (Directory.Exists(Path.Combine(root, id)))
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 id = stamp + "-" + safe + "-" + suffix;
                 suffix++;
             }
@@ -287,11 +348,12 @@ namespace NLMCL.Core.Snapshots
             return new string(name.Select(c => invalid.Contains(c) ? '_' : c).ToArray());
         }
 
-        private static List<string> FindPresentItems(string directory)
+        private static List<string> FindPresentItems(string directory, CancellationToken cancellationToken)
         {
             List<string> present = new List<string>();
             foreach (string item in Items)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 try
                 {
                     File.GetAttributes(Path.Combine(directory, item));
@@ -310,36 +372,25 @@ namespace NLMCL.Core.Snapshots
 
         private static bool Exists(string path) => Directory.Exists(path) || File.Exists(path);
 
-        private static void CopyItem(string source, string target)
+        private void CopyItem(string source, string target, CancellationToken cancellationToken,
+            Action<string>? measure = null)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             if (Directory.Exists(source))
             {
-                CopyDirectory(source, target);
+                Directory.CreateDirectory(target);
+                foreach (string entry in Directory.EnumerateFileSystemEntries(source))
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    CopyItem(entry, Path.Combine(target, Path.GetFileName(entry)), cancellationToken, measure);
+                }
                 return;
             }
 
-            string? parent = Path.GetDirectoryName(target);
-            if (!string.IsNullOrEmpty(parent))
-            {
-                Directory.CreateDirectory(parent!);
-            }
-
             File.Copy(source, target, overwrite: true);
-        }
-
-        private static void CopyDirectory(string source, string target)
-        {
-            Directory.CreateDirectory(target);
-
-            foreach (string file in Directory.GetFiles(source))
-            {
-                File.Copy(file, Path.Combine(target, Path.GetFileName(file)), overwrite: true);
-            }
-
-            foreach (string directory in Directory.GetDirectories(source))
-            {
-                CopyDirectory(directory, Path.Combine(target, Path.GetFileName(directory)));
-            }
+            FileCopied?.Invoke(target);
+            cancellationToken.ThrowIfCancellationRequested();
+            measure?.Invoke(target);
         }
 
         private static void DeleteIfExists(string path)
@@ -352,26 +403,6 @@ namespace NLMCL.Core.Snapshots
             {
                 File.Delete(path);
             }
-        }
-
-        private static (long Size, int Files) Measure(string directory)
-        {
-            long size = 0;
-            int files = 0;
-
-            foreach (string file in Directory.GetFiles(directory, "*", SearchOption.AllDirectories))
-            {
-                try
-                {
-                    size += new FileInfo(file).Length;
-                    files++;
-                }
-                catch (IOException)
-                {
-                }
-            }
-
-            return (size, files);
         }
 
         private static void TryDeleteDirectory(string path)

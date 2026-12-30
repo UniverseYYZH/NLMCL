@@ -82,10 +82,13 @@ namespace NLMCL.Tests
             vm.SelectedGameDirectory = B;
             Assert.Empty(vm.Snapshots);
             Select(B);
+            await vm.SelectionSnapshotRefresh;
             Assert.Equal(b.Id, Assert.Single(vm.Snapshots).Id);
             Select(B, "Other");
+            await vm.SelectionSnapshotRefresh;
             Assert.Empty(vm.Snapshots);
             Select(A);
+            await vm.SelectionSnapshotRefresh;
             Assert.Equal(a.Id, Assert.Single(vm.Snapshots).Id);
         }
 

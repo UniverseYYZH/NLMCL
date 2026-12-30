@@ -432,7 +432,7 @@ namespace NLMCL.App.ViewModels
             Snapshots.Clear();
             RefreshSnapshotTotals();
             if (IsSnapshotPanelOpen || IsSnapshotSection || IsWorldSection)
-                _ = ReloadSnapshotsAsync();
+                SelectionSnapshotRefresh = ReloadSnapshotsAsync();
             else
                 Interlocked.Increment(ref _snapshotLoadGeneration);
         }
@@ -707,6 +707,7 @@ namespace NLMCL.App.ViewModels
             = new System.Collections.ObjectModel.ObservableCollection<SnapshotInfo>();
 
         private long _snapshotLoadGeneration;
+        internal Task SelectionSnapshotRefresh { get; private set; } = Task.CompletedTask;
 
 
         /// <summary>登录状态文案。</summary>
@@ -4434,9 +4435,17 @@ namespace NLMCL.App.ViewModels
             VersionItem? selected = SelectedVersion;
             string gameDirectory = CurrentGameDirectory;
             long generation = Interlocked.Increment(ref _snapshotLoadGeneration);
-            IReadOnlyList<SnapshotInfo> list = await _snapshotService
-                .ListAsync(CancellationToken.None)
-                .ConfigureAwait(true);
+            IReadOnlyList<SnapshotInfo> list;
+            try
+            {
+                list = await _snapshotService.ListAsync(CancellationToken.None).ConfigureAwait(true);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                if (generation == Interlocked.Read(ref _snapshotLoadGeneration))
+                    StatusText = "读取快照列表失败：" + ex.Message;
+                return;
+            }
 
             if (generation != Interlocked.Read(ref _snapshotLoadGeneration))
                 return;
