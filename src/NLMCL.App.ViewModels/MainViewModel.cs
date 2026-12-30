@@ -337,6 +337,7 @@ namespace NLMCL.App.ViewModels
 
             if (_resource != null)
             {
+                _resource.ModpackImportStarted += () => _selectionBeforeImport = SelectedVersion?.InstancePath;
                 _resource.ModpackImported += OnModpackImported;
             }
 
@@ -393,7 +394,7 @@ namespace NLMCL.App.ViewModels
 
                 _availableModpackUpdate = null;
                 _lastModpackBackup = null;
-                _lastModpackBackupFolder = null;
+                _lastModpackBackupInstancePath = null;
                 ModpackUpdateMessage = string.Empty;
                 OnPropertyChanged(nameof(HasModpackUpdateAvailable));
                 OnPropertyChanged(nameof(CanApplyModpackUpdate));
@@ -443,17 +444,13 @@ namespace NLMCL.App.ViewModels
             _ = RefreshAsync();
         }
 
-        private void OnModpackImported(object? sender, string versionId)
-        {
-            // 导入页使用的可能是另一个 .minecraft；完成后必须重扫当前目录并选中新实例，
-            // 否则世界库还停在导入前的版本列表。
-            _ = RefreshAndSelectModpackAsync(versionId);
-        }
+        private string? _selectionBeforeImport;
 
-        private async Task RefreshAndSelectModpackAsync(string versionId)
+        private void OnModpackImported(object? sender, string instancePath)
         {
-            await RefreshAsync().ConfigureAwait(true);
-            SelectVersionByName(versionId);
+            string directory = Path.GetDirectoryName(Path.GetDirectoryName(instancePath)!)!;
+            string? source = _selectionBeforeImport;
+            _ = RefreshCoreAsync(instancePath, () => SelectionMatches(directory, source));
         }
 
         public string ProductName => "NLMCL";
@@ -5304,7 +5301,7 @@ namespace NLMCL.App.ViewModels
 
         private ModpackUpdateInfo? _availableModpackUpdate;
         private string? _lastModpackBackup;
-        private string? _lastModpackBackupFolder;
+        private string? _lastModpackBackupInstancePath;
 
         public bool HasModpackUpdateAvailable => _availableModpackUpdate != null;
 
@@ -5316,7 +5313,8 @@ namespace NLMCL.App.ViewModels
 
         public bool HasModpackBackup =>
             !string.IsNullOrWhiteSpace(_lastModpackBackup)
-            && string.Equals(SelectedVersion?.FolderName, _lastModpackBackupFolder, StringComparison.OrdinalIgnoreCase);
+            && SelectedVersion != null
+            && PathsEqual(SelectedVersion.InstancePath, _lastModpackBackupInstancePath);
 
         public bool HasModpackUpdateMessage => !string.IsNullOrWhiteSpace(ModpackUpdateMessage);
 
@@ -5325,8 +5323,20 @@ namespace NLMCL.App.ViewModels
             OnPropertyChanged(nameof(HasModpackUpdateMessage));
         }
 
+        private int _modpackReadGeneration;
+
+        private void RememberModpackBackup(string instancePath, string backup)
+        {
+            // 选择实例时发起的旧清单读取不能覆盖刚完成的备份和提示。
+            _modpackReadGeneration++;
+            _lastModpackBackup = backup;
+            _lastModpackBackupInstancePath = NormalizeDirectory(instancePath);
+            OnPropertyChanged(nameof(HasModpackBackup));
+        }
+
         private async Task RefreshModpackInfoAsync(VersionItem item)
         {
+            int generation = ++_modpackReadGeneration;
             _availableModpackUpdate = null;
             OnPropertyChanged(nameof(HasModpackUpdateAvailable));
             OnPropertyChanged(nameof(CanApplyModpackUpdate));
@@ -5343,13 +5353,13 @@ namespace NLMCL.App.ViewModels
                     .ReadAsync(item.InstancePath, CancellationToken.None)
                     .ConfigureAwait(true);
 
-                if (!ReferenceEquals(SelectedVersion, item))
+                if (generation != _modpackReadGeneration || !ReferenceEquals(SelectedVersion, item))
                 {
                     return;
                 }
 
                 _lastModpackBackup = manifest?.LastBackup;
-                _lastModpackBackupFolder = item.FolderName;
+                _lastModpackBackupInstancePath = NormalizeDirectory(item.InstancePath);
                 if (string.IsNullOrWhiteSpace(_lastModpackBackup) || !File.Exists(_lastModpackBackup))
                 {
                     _lastModpackBackup = null;
@@ -5362,7 +5372,7 @@ namespace NLMCL.App.ViewModels
             }
             catch (Exception)
             {
-                if (ReferenceEquals(SelectedVersion, item))
+                if (generation == _modpackReadGeneration && ReferenceEquals(SelectedVersion, item))
                 {
                     ModpackUpdateMessage = string.Empty;
                 }
@@ -5427,6 +5437,7 @@ namespace NLMCL.App.ViewModels
             }
             catch (Exception ex)
             {
+                if (!IsSelectedInstancePath(version.InstancePath)) return;
                 ModpackUpdateMessage = "检查整合包更新失败：" + ex.Message;
             }
             finally
@@ -5462,15 +5473,14 @@ namespace NLMCL.App.ViewModels
 
                 if (ReferenceEquals(SelectedVersion, version))
                 {
-                    _lastModpackBackup = path;
-                    _lastModpackBackupFolder = version.FolderName;
-                    OnPropertyChanged(nameof(HasModpackBackup));
+                    RememberModpackBackup(version.InstancePath, path);
                     ModpackUpdateMessage = "整合包备份已保存：" + path;
                     StatusText = "整合包备份已保存：" + path;
                 }
             }
             catch (Exception ex)
             {
+                if (!IsSelectedInstancePath(version.InstancePath)) return;
                 ModpackUpdateMessage = "备份整合包失败：" + ex.Message;
             }
             finally
@@ -5526,6 +5536,7 @@ namespace NLMCL.App.ViewModels
             }
 
             IsModpackUpdateBusy = true;
+            string updateTargetPath = NormalizeDirectory(version.InstancePath);
             string temporary = Path.Combine(
                 _paths.DataRoot, "modpack-downloads", Guid.NewGuid().ToString("N") + ".mrpack");
 
@@ -5540,6 +5551,7 @@ namespace NLMCL.App.ViewModels
 
                 if (string.IsNullOrWhiteSpace(update.Sha1))
                 {
+                    if (!IsSelectedInstancePath(updateTargetPath)) return;
                     ModpackUpdateMessage = "新版文件缺少 SHA1，已停止更新。";
                     StatusText = "整合包更新已停止：源站未提供校验值。";
                     return;
@@ -5549,19 +5561,20 @@ namespace NLMCL.App.ViewModels
                     .ConfigureAwait(true);
                 if (!checksumOk)
                 {
+                    if (!IsSelectedInstancePath(updateTargetPath)) return;
                     ModpackUpdateMessage = "新版文件校验失败，已停止更新；原实例未改动。";
                     StatusText = "整合包更新已停止：下载文件 SHA1 不匹配。";
                     return;
                 }
 
                 string backup = await _modpackUpdates
-                    .BackupAsync(version.InstancePath, CancellationToken.None)
+                    .BackupAsync(updateTargetPath, CancellationToken.None)
                     .ConfigureAwait(true);
-                _lastModpackBackup = backup;
-                _lastModpackBackupFolder = version.FolderName;
-                OnPropertyChanged(nameof(HasModpackBackup));
-
-                ModpackUpdateMessage = "正在应用新版：" + update.Summary + "（已备份）";
+                if (IsSelectedInstancePath(updateTargetPath))
+                {
+                    RememberModpackBackup(updateTargetPath, backup);
+                    ModpackUpdateMessage = "正在应用新版：" + update.Summary + "（已备份）";
+                }
                 using var progress = new UiInstallProgress(value =>
                 {
                     if (ReferenceEquals(SelectedVersion, version))
@@ -5572,30 +5585,27 @@ namespace NLMCL.App.ViewModels
                 });
 
                 await _modpackInstaller
-                    .UpdateAsync(temporary, version.InstancePath, progress, CancellationToken.None)
+                    .UpdateAsync(temporary, updateTargetPath, progress, CancellationToken.None)
                     .ConfigureAwait(true);
 
-                string folder = version.FolderName;
-                _availableModpackUpdate = null;
-                OnPropertyChanged(nameof(HasModpackUpdateAvailable));
-            OnPropertyChanged(nameof(CanApplyModpackUpdate));
-
-                await RefreshAsync().ConfigureAwait(true);
-                VersionItem? refreshed = Versions.FirstOrDefault(item =>
-                    string.Equals(item.FolderName, folder, StringComparison.OrdinalIgnoreCase));
-
-                if (refreshed != null)
+                await RefreshCoreAsync(updateTargetPath, () => IsSelectedInstancePath(updateTargetPath)).ConfigureAwait(true);
+                if (IsSelectedInstancePath(updateTargetPath))
                 {
-                    SelectVersion(refreshed);
+                    _availableModpackUpdate = null;
+                    OnPropertyChanged(nameof(HasModpackUpdateAvailable));
+                    OnPropertyChanged(nameof(CanApplyModpackUpdate));
+                    RememberModpackBackup(updateTargetPath, backup);
+                    ModpackUpdateMessage = "整合包已更新到 " + update.Summary + "；备份：" + backup;
+                    StatusText = "整合包已更新：" + update.Summary;
                 }
-
-                ModpackUpdateMessage = "整合包已更新到 " + update.Summary + "；备份：" + backup;
-                StatusText = "整合包已更新：" + update.Summary;
             }
             catch (Exception ex)
             {
-                ModpackUpdateMessage = "整合包更新失败：" + ex.Message + "（原实例未改动）";
-                StatusText = "整合包更新失败：" + ex.Message;
+                if (IsSelectedInstancePath(updateTargetPath))
+                {
+                    ModpackUpdateMessage = "整合包更新失败：" + ex.Message + "（原实例未改动）";
+                    StatusText = "整合包更新失败：" + ex.Message;
+                }
             }
             finally
             {
@@ -5659,34 +5669,36 @@ namespace NLMCL.App.ViewModels
             }
 
             IsModpackUpdateBusy = true;
+            string rollbackTargetPath = NormalizeDirectory(version.InstancePath);
             try
             {
                 ModpackUpdateMessage = "正在回滚到更新前备份…";
                 await _instancePackages
-                    .RestoreAsync(backup, version.InstancePath, CancellationToken.None)
+                    .RestoreAsync(backup!, rollbackTargetPath, CancellationToken.None)
                     .ConfigureAwait(true);
 
-                string folder = version.FolderName;
-                _lastModpackBackup = null;
-                _lastModpackBackupFolder = null;
-                OnPropertyChanged(nameof(HasModpackBackup));
-
-                await RefreshAsync().ConfigureAwait(true);
-                VersionItem? refreshed = Versions.FirstOrDefault(item =>
-                    string.Equals(item.FolderName, folder, StringComparison.OrdinalIgnoreCase));
-
-                if (refreshed != null)
+                await RefreshCoreAsync(rollbackTargetPath, () => IsSelectedInstancePath(rollbackTargetPath)).ConfigureAwait(true);
+                if (IsSelectedInstancePath(rollbackTargetPath))
                 {
-                    SelectVersion(refreshed);
+                    _modpackReadGeneration++;
+                    if (PathsEqual(_lastModpackBackupInstancePath, rollbackTargetPath)
+                        && string.Equals(_lastModpackBackup, backup, StringComparison.OrdinalIgnoreCase))
+                    {
+                        _lastModpackBackup = null;
+                        _lastModpackBackupInstancePath = null;
+                        OnPropertyChanged(nameof(HasModpackBackup));
+                    }
+                    ModpackUpdateMessage = "已回滚到更新前备份。";
+                    StatusText = "整合包已回滚：" + version.Name;
                 }
-
-                ModpackUpdateMessage = "已回滚到更新前备份。";
-                StatusText = "整合包已回滚：" + version.Name;
             }
             catch (Exception ex)
             {
-                ModpackUpdateMessage = "回滚失败：" + ex.Message + "（原实例未改动）";
-                StatusText = "整合包回滚失败：" + ex.Message;
+                if (IsSelectedInstancePath(rollbackTargetPath))
+                {
+                    ModpackUpdateMessage = "回滚失败：" + ex.Message + "（原实例未改动）";
+                    StatusText = "整合包回滚失败：" + ex.Message;
+                }
             }
             finally
             {
@@ -6626,6 +6638,8 @@ namespace NLMCL.App.ViewModels
                 return;
             }
 
+            string targetDirectory = NormalizeDirectory(CurrentGameDirectory);
+            string targetPath = NormalizeDirectory(SelectedVersion.InstancePath);
             string current = SelectedVersion.FolderName;
             string? name = _dialogs.Prompt("重命名实例", "新名字（不能与现有实例重名）：", current);
 
@@ -6634,7 +6648,7 @@ namespace NLMCL.App.ViewModels
                 return;
             }
 
-            if (!_versionManager.IsNameAvailable(CurrentGameDirectory, name!, current))
+            if (!_versionManager.IsNameAvailable(targetDirectory, name!, current))
             {
                 StatusText = "名字不可用：已有同名实例，或包含非法字符。";
                 return;
@@ -6642,16 +6656,19 @@ namespace NLMCL.App.ViewModels
 
             try
             {
-                await _versionManager.RenameAsync(CurrentGameDirectory, current, name!, CancellationToken.None)
+                await _versionManager.RenameAsync(targetDirectory, current, name!, CancellationToken.None)
                     .ConfigureAwait(true);
 
-                StatusText = "已重命名为 " + name;
-                await RefreshAsync().ConfigureAwait(true);
-                SelectVersionByName(name!);
+                string resultPath = Path.Combine(targetDirectory, "versions", name!);
+                await RefreshCoreAsync(resultPath, () => IsSelectedInstancePath(targetPath)).ConfigureAwait(true);
+                if (IsSelectedInstancePath(resultPath))
+                {
+                    StatusText = "已重命名为 " + name;
+                }
             }
             catch (Exception ex)
             {
-                StatusText = "重命名失败：" + ex.Message;
+                if (IsSelectedInstancePath(targetPath)) StatusText = "重命名失败：" + ex.Message;
             }
         }
 
@@ -6671,6 +6688,8 @@ namespace NLMCL.App.ViewModels
                 return;
             }
 
+            string targetDirectory = NormalizeDirectory(CurrentGameDirectory);
+            string targetPath = NormalizeDirectory(SelectedVersion.InstancePath);
             string current = SelectedVersion.FolderName;
             string suggestion = current + "-副本";
             string? name = _dialogs.Prompt("复制实例", "新实例名：", suggestion);
@@ -6680,7 +6699,7 @@ namespace NLMCL.App.ViewModels
                 return;
             }
 
-            if (!_versionManager.IsNameAvailable(CurrentGameDirectory, name!, current))
+            if (!_versionManager.IsNameAvailable(targetDirectory, name!, current))
             {
                 StatusText = "名字不可用：已有同名实例，或包含非法字符。";
                 return;
@@ -6691,16 +6710,19 @@ namespace NLMCL.App.ViewModels
             try
             {
                 string created = await _versionManager
-                    .CopyAsync(CurrentGameDirectory, current, name!, CancellationToken.None)
+                    .CopyAsync(targetDirectory, current, name!, CancellationToken.None)
                     .ConfigureAwait(true);
 
-                StatusText = "已复制为 " + created;
-                await RefreshAsync().ConfigureAwait(true);
-                SelectVersionByName(created);
+                string resultPath = Path.Combine(targetDirectory, "versions", created);
+                await RefreshCoreAsync(resultPath, () => IsSelectedInstancePath(targetPath)).ConfigureAwait(true);
+                if (IsSelectedInstancePath(resultPath))
+                {
+                    StatusText = "已复制为 " + created;
+                }
             }
             catch (Exception ex)
             {
-                StatusText = "复制失败：" + ex.Message;
+                if (IsSelectedInstancePath(targetPath)) StatusText = "复制失败：" + ex.Message;
             }
         }
 
@@ -6888,33 +6910,38 @@ namespace NLMCL.App.ViewModels
                 return;
             }
 
+            string directory = NormalizeDirectory(CurrentGameDirectory);
+            string? source = SelectedVersion?.InstancePath;
             try
             {
                 StatusText = "正在导入实例包…";
-                string versions = Path.Combine(CurrentGameDirectory, "versions");
                 string imported = await _instancePackages
-                    .ImportAsync(path!, versions, CancellationToken.None)
+                    .ImportAsync(path!, Path.Combine(directory, "versions"), CancellationToken.None)
                     .ConfigureAwait(true);
 
-                await RefreshAsync().ConfigureAwait(true);
-                SelectVersionByName(Path.GetFileName(imported));
-                StatusText = "已导入实例：" + Path.GetFileName(imported);
+                await RefreshCoreAsync(imported, () => SelectionMatches(directory, source)).ConfigureAwait(true);
+                if (IsSelectedInstancePath(imported))
+                    StatusText = "已导入实例：" + Path.GetFileName(imported);
             }
             catch (Exception ex)
             {
-                StatusText = "导入失败：" + ex.Message;
+                if (SelectionMatches(directory, source)) StatusText = "导入失败：" + ex.Message;
             }
         }
 
-        private void SelectVersionByName(string folder)
-        {            VersionItem? match = Versions.FirstOrDefault(
-                item => string.Equals(item.FolderName, folder, StringComparison.OrdinalIgnoreCase));
+        private bool IsSelectedInstancePath(string path) =>
+            SelectedVersion != null
+            && PathsEqual(SelectedVersion.InstancePath, path);
 
-            if (match != null)
-            {
-                SelectVersion(match);
-            }
-        }
+        private static bool PathsEqual(string? left, string? right) =>
+            !string.IsNullOrWhiteSpace(left) && !string.IsNullOrWhiteSpace(right)
+            && string.Equals(NormalizeDirectory(left!), NormalizeDirectory(right!),
+                StringComparison.OrdinalIgnoreCase);
+
+        private bool SelectionMatches(string directory, string? sourcePath) =>
+            PathsEqual(CurrentGameDirectory, directory)
+            && (sourcePath == null ? SelectedVersion == null : IsSelectedInstancePath(sourcePath));
+
         /// <summary>手动重新扫描世界库（点顶部「重新扫描」徽标触发）。</summary>
         [RelayCommand]
         private async Task RescanAsync()
@@ -6932,7 +6959,9 @@ namespace NLMCL.App.ViewModels
             }
         }
         [RelayCommand]
-        public async Task RefreshAsync()
+        public Task RefreshAsync() => RefreshCoreAsync();
+
+        private async Task RefreshCoreAsync(string? completedPath = null, Func<bool>? selectionUnchanged = null)
         {
             if (IsBusy)
             {
@@ -6940,7 +6969,7 @@ namespace NLMCL.App.ViewModels
             }
 
             IsBusy = true;
-            StatusText = "正在读取世界库…";
+            if (selectionUnchanged == null) StatusText = "正在读取世界库…";
 
             _scanCts?.Cancel();
             _scanCts?.Dispose();
@@ -6992,12 +7021,21 @@ namespace NLMCL.App.ViewModels
                     }
                     catch (Exception ex)
                     {
-                        StatusText = "目录扫描失败（" + directory + "）：" + ex.Message;
+                        if (selectionUnchanged == null || selectionUnchanged())
+                            StatusText = "目录扫描失败（" + directory + "）：" + ex.Message;
                     }
                 }
 
+                // 在扫描结束时判断，避免等待扫描期间用户又切换了目录或实例。
+                bool preserveSelection = selectionUnchanged != null && !selectionUnchanged();
+                VersionItem? selected = SelectedVersion;
+                if (preserveSelection && selected != null)
+                {
+                    // 保留新选择及其正在读取的设置、更新信息和备份状态。
+                    int index = discovered.FindIndex(item => PathsEqual(item.InstancePath, selected.InstancePath));
+                    if (index >= 0) discovered[index] = selected;
+                }
                 Versions.Clear();
-
                 foreach (VersionItem item in discovered)
                 {
                     item.ShowDirectory = scanned > 1;
@@ -7011,7 +7049,11 @@ namespace NLMCL.App.ViewModels
 
                 // 扫描完自动选中第一个版本：
                 // 否则用户点「启动游戏」会被"请先选一个版本"挡住，而那句提示在最底部，很容易漏看。
-                if (Versions.Count > 0)
+                if (preserveSelection && (selected == null || Versions.Contains(selected)))
+                {
+                    if (selected != null) selected.IsSelected = true;
+                }
+                else if (Versions.Count > 0)
                 {
                     VersionItem? previous = SelectedVersion == null
                         ? null
@@ -7026,7 +7068,9 @@ namespace NLMCL.App.ViewModels
                     VersionItem? inCurrentDirectory = Versions.FirstOrDefault(item =>
                         string.Equals(item.GameDirectory, CurrentGameDirectory, StringComparison.OrdinalIgnoreCase));
 
-                    VersionItem? next = previous ?? inCurrentDirectory;
+                    VersionItem? completed = preserveSelection || completedPath == null ? null
+                        : Versions.FirstOrDefault(item => PathsEqual(item.InstancePath, completedPath));
+                    VersionItem? next = completed ?? previous ?? inCurrentDirectory;
                     if (next != null)
                     {
                         SelectVersion(next);
@@ -7053,17 +7097,20 @@ namespace NLMCL.App.ViewModels
 
                 IsEmpty = Versions.Count == 0;
                 string directorySuffix = scanned > 1 ? " · 扫描 " + scanned + " 个目录" : string.Empty;
-                StatusText = IsEmpty
-                    ? "未发现已安装版本" + directorySuffix
-                    : "共 " + Versions.Count + " 个版本" + directorySuffix;
+                if (selectionUnchanged == null)
+                {
+                    StatusText = IsEmpty
+                        ? "未发现已安装版本" + directorySuffix
+                        : "共 " + Versions.Count + " 个版本" + directorySuffix;
+                }
             }
             catch (OperationCanceledException)
             {
-                StatusText = "扫描已取消";
+                if (selectionUnchanged == null || selectionUnchanged()) StatusText = "扫描已取消";
             }
             catch (Exception ex)
             {
-                StatusText = "扫描失败：" + ex.Message;
+                if (selectionUnchanged == null || selectionUnchanged()) StatusText = "扫描失败：" + ex.Message;
             }
             finally
             {

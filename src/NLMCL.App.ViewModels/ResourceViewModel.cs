@@ -746,8 +746,9 @@ namespace NLMCL.App.ViewModels
             return matches[matches.Count - 1].Value;
         }
 
-        /// <summary>导入 .mrpack：读索引 → 装加载器 → 建隔离实例 → 落 mods/overrides。</summary>
-        /// <summary>整合包导入成功、版本目录已落盘；参数为版本目录名。</summary>
+        internal event Action? ModpackImportStarted;
+
+        /// <summary>整合包导入成功，参数为实际安装的实例完整路径。</summary>
         public event EventHandler<string>? ModpackImported;
 
         [RelayCommand]
@@ -780,6 +781,8 @@ namespace NLMCL.App.ViewModels
 
             try
             {
+                string directory = Path.GetFullPath(MinecraftDirectory);
+                ModpackImportStarted?.Invoke();
                 ModpackInfo info = await _modpackInstaller
                     .ReadAsync(path!, CancellationToken.None)
                     .ConfigureAwait(true);
@@ -790,14 +793,14 @@ namespace NLMCL.App.ViewModels
 
                 using var progress = new UiInstallProgress(ApplyProgress);
                 string versionId = await _modpackInstaller
-                    .InstallAsync(path!, MinecraftDirectory, java, progress, CancellationToken.None)
+                    .InstallAsync(path!, directory, java, progress, CancellationToken.None)
                     .ConfigureAwait(true);
 
                 ProgressDetails = string.Empty;
 
                 Progress = 100;
                 StatusText = "已创建实例「" + versionId + "」，去「世界库」里启动它。";
-                ModpackImported?.Invoke(this, versionId);
+                ModpackImported?.Invoke(this, Path.Combine(directory, "versions", versionId));
             }
             catch (Exception ex)
             {
