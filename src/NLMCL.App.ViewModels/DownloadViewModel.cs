@@ -761,18 +761,20 @@ namespace NLMCL.App.ViewModels
                             request.LoaderVersion = LoaderVersion;
                         }
 
-                        await _installer
-                            .InstallAsync(request, new InlineProgress(ApplyProgress), token)
-                            .ConfigureAwait(true);
+                        using (var progress = new UiInstallProgress(ApplyProgress))
+                        {
+                            await _installer.InstallAsync(request, progress, token).ConfigureAwait(true);
+                        }
 
                         Progress = 100;
-                        StatusText = "已安装 " + target!.Id + " 到 " + TargetDirectory;
+                        StatusText = "已安装 100% · " + target!.Id + " 到 " + TargetDirectory;
                     }
                 }, token,
                     item => _activeQueueItem = item,
                     () => _ = DismissQueueItemAsync(),
                     () => _pauseRequested).ConfigureAwait(true);
 
+                ProgressDetails = string.Empty;
                 _activeQueueItem = null;
 
                 await MarkInstalledFromCatalogAsync().ConfigureAwait(true);
@@ -871,20 +873,21 @@ namespace NLMCL.App.ViewModels
                 throw new InvalidOperationException("没有可用的 Java，无法运行 Forge 安装器。");
             }
 
+            using var progress = new UiInstallProgress(ApplyProgress);
             string installedId = IsNeoForgeSelected
                 ? await _forgeInstaller
                     .InstallNeoForgeAsync(
                         target.Id, LoaderVersion, TargetDirectory, java.ExecutablePath,
-                        new InlineProgress(ApplyProgress), token)
+                        progress, token)
                     .ConfigureAwait(true)
                 : await _forgeInstaller
                     .InstallForgeAsync(
                         target.Id, LoaderVersion, TargetDirectory, java.ExecutablePath,
-                        new InlineProgress(ApplyProgress), token)
+                        progress, token)
                     .ConfigureAwait(true);
 
             Progress = 100;
-            StatusText = "已安装 " + installedId + " 到 " + TargetDirectory
+            StatusText = "已安装 100% · " + installedId + " 到 " + TargetDirectory
                 + "（Java " + java.Major + "）";
         }
 
@@ -959,23 +962,5 @@ namespace NLMCL.App.ViewModels
             return (bytes / 1024.0 / 1024.0 / 1024.0).ToString("0.0") + " GB";
         }
 
-        /// <summary>
-        /// 同步转发的进度实现。刻意不用 <see cref="Progress{T}"/>——
-        /// 后者在没有同步上下文时会往线程池投递，测试里断言不到最终值。
-        /// </summary>
-        private sealed class InlineProgress : IProgress<InstallProgress>
-        {
-            private readonly Action<InstallProgress> _apply;
-
-            public InlineProgress(Action<InstallProgress> apply)
-            {
-                _apply = apply;
-            }
-
-            public void Report(InstallProgress value)
-            {
-                _apply(value);
-            }
-        }
     }
 }

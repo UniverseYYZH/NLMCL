@@ -358,7 +358,7 @@ namespace NLMCL.App.ViewModels
                 // 与主界面同一条规则：按版本 JSON 要求的 Java 主版本挑，
                 // 而不是无脑取最高版本（1.20.1 用 Java 25 起不来）。
                 int? required = JavaRequirements.ReadRequiredMajor(GameDirectory, VersionId);
-                JavaRuntime? java = JavaRequirements.Pick(javas, required);
+                JavaRuntime? java = JavaRequirements.Pick(javas.Where(runtime => runtime.Major > 0), required);
 
                 if (java == null && _javaInstaller != null)
                 {
@@ -373,7 +373,19 @@ namespace NLMCL.App.ViewModels
                                 .InstallAsync(component!, null, CancellationToken.None)
                                 .ConfigureAwait(true);
 
-                            java = JavaRequirements.Pick(new[] { installed }, required) ?? installed;
+                            java = JavaRequirements.Pick(new[] { installed }, required);
+                            if (java == null || java.Major <= 0)
+                            {
+                                javas = await _javaLocator
+                                    .FindInstalledAsync(CancellationToken.None)
+                                    .ConfigureAwait(true);
+                                java = JavaRequirements.Pick(javas.Where(runtime => runtime.Major > 0), required);
+                                if (java == null)
+                                {
+                                    StatusText = "已下载的 Java 与当前版本不兼容或不可用，重新扫描后仍未找到合适的 Java。";
+                                    return;
+                                }
+                            }
                         }
                         catch (Exception ex)
                         {

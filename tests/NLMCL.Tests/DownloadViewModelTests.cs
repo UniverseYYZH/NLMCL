@@ -44,6 +44,67 @@ namespace NLMCL.Tests
             }
         }
 
+        private sealed class PendingContext : SynchronizationContext
+        {
+            public readonly System.Collections.Generic.Queue<Action> Work = new();
+            public override void Post(SendOrPostCallback callback, object? state)
+                => Work.Enqueue(() => callback(state));
+        }
+
+        [Fact]
+        public void Progress_posts_once_per_window_and_discards_pending_updates_on_completion()
+        {
+            var context = new PendingContext();
+            var values = new System.Collections.Generic.List<double>();
+            long now = 0;
+            using var progress = new UiInstallProgress(v => values.Add(v.Percent), () => now, context);
+            progress.Report(0.2);
+            progress.Report(0.4);
+            Assert.Empty(values);
+            Assert.Single(context.Work);
+            context.Work.Dequeue()();
+            now = 199;
+            progress.Report(0.6);
+            Assert.Empty(context.Work);
+            now = 200;
+            progress.Report(0.1);
+            context.Work.Dequeue()();
+            now = 400;
+            progress.Report(1);
+            progress.Dispose();
+            context.Work.Dequeue()();
+            Assert.Equal(new double[] { 40, 60 }, values);
+        }
+
+        private sealed class BurstInstaller : IVersionInstaller
+        {
+            public IProgress<InstallProgress>? Reporter;
+            public Task InstallAsync(InstallRequest request, IProgress<InstallProgress> progress, CancellationToken token)
+            {
+                Reporter = progress;
+                for (int i = 0; i < 1000; i++)
+                    progress.Report(new InstallProgress("下载 " + i, i % 90, 0));
+                return Task.CompletedTask;
+            }
+        }
+
+        [Fact]
+        public async Task Install_coalesces_bursts_and_ignores_late_progress()
+        {
+            var installer = new BurstInstaller();
+            var vm = Create(installer);
+            await vm.LoadVersionsAsync();
+            vm.SelectedVersion = vm.Versions.Single(v => v.Id == "1.21.1");
+            var values = new System.Collections.Generic.List<double>();
+            vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(vm.Progress)) values.Add(vm.Progress); };
+            await vm.InstallAsync();
+            installer.Reporter!.Report(new InstallProgress("迟到", 3, 0));
+            Assert.Equal(100, vm.Progress);
+            Assert.Contains("已安装", vm.StatusText);
+            Assert.Equal(values.OrderBy(x => x), values);
+            Assert.True(values.Count < 10);
+        }
+
         private sealed class FakeInstaller : IVersionInstaller
         {
             private readonly Exception? _failure;

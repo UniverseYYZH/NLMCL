@@ -75,6 +75,27 @@ namespace NLMCL.Tests
         }
 
         [Fact]
+        public async Task Ignores_abandoned_version_copy_staging_directory()
+        {
+            string folder = Path.Combine(_root, "versions", "~.nlmcl-copy-0123456789abcdef0123456789abcdef");
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(Path.Combine(folder, "Original.json"), Vanilla1211);
+
+            IReadOnlyList<MinecraftVersion> versions = await new PclVersionCatalog()
+                .GetInstalledAsync(_root, CancellationToken.None);
+
+            Assert.Empty(versions);
+            Assert.True(File.Exists(Path.Combine(folder, "Original.json")));
+            WriteVersion(Path.GetFileName(folder), Vanilla1211, createJar: false);
+            string similar = Path.GetFileName(folder) + "-user";
+            string other = Directory.CreateDirectory(Path.Combine(_root, "versions", similar)).FullName;
+            File.WriteAllText(Path.Combine(other, "Original.json"), Vanilla1211);
+            versions = await new PclVersionCatalog().GetInstalledAsync(_root, CancellationToken.None);
+            Assert.Contains(versions, item => item.FolderName == Path.GetFileName(folder));
+            Assert.Contains(versions, item => item.FolderName == similar);
+        }
+
+        [Fact]
         public async Task Detects_snapshot_by_json_type()
         {
             WriteVersion("24w44a", @"{

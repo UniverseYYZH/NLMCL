@@ -15,22 +15,22 @@
 
             <!-- 一条日志：时间/标签列 + 正文 -->
             <DataTemplate x:Key="LogLineTemplate">
-                <Grid Margin="0,1">
+                <Grid Margin="0,2">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="80" />
+                        <ColumnDefinition Width="100" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
                     <Border Grid.Column="0" CornerRadius="4" Padding="6,1" Margin="0,0,8,0"
                             VerticalAlignment="Top" MinWidth="72"
-                            Background="#2E4B3C" BorderBrush="#3F6352" BorderThickness="1"
+                            Background="#2D2932" BorderBrush="#534854" BorderThickness="1"
                             Visibility="{Binding ShowTag, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="{Binding TagLabel}" FontSize="9.5"
+                        <TextBlock Text="{Binding TagLabel}" FontSize="11"
                                    Foreground="{Binding Color}" TextAlignment="Center" />
                     </Border>
 
                     <TextBlock Grid.Column="1" Text="{Binding Text}"
-                               FontFamily="Consolas, Cascadia Mono" FontSize="11.5"
+                               FontFamily="{DynamicResource MonoFont}" FontSize="12.5"
                                Foreground="{Binding Color}" TextWrapping="Wrap" />
                 </Grid>
             </DataTemplate>
@@ -68,15 +68,14 @@
             </Grid.ColumnDefinitions>
 
             <StackPanel Grid.Column="0">
-                <TextBlock Text="RUN SESSION / LIVE OUTPUT" FontSize="9"
+                <TextBlock Text="RUN SESSION / LIVE OUTPUT" FontSize="11"
                            Foreground="{DynamicResource Faint}" Margin="0,0,0,1" />
-                <TextBlock Text="启动与日志" FontSize="26" FontWeight="Bold"
-                           Foreground="{DynamicResource Text}" />
-                <TextBlock Text="捕获游戏进程输出，按 Java 不兼容 / 模组冲突 / 资源失败自动着色"
+                <TextBlock Text="启动与日志" Style="{StaticResource PageTitle}" />
+                <TextBlock TextWrapping="Wrap" Text="捕获游戏进程输出，按 Java 不兼容 / 模组冲突 / 资源失败自动着色"
                            FontSize="11.5" Foreground="{DynamicResource Muted}" Margin="0,5,0,0" />
             </StackPanel>
 
-            <Border Grid.Column="1" VerticalAlignment="Top"
+            <Border Grid.Column="1" VerticalAlignment="Center"
                     Background="{DynamicResource Surface}"
                     BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
                     CornerRadius="9" Padding="5,4">
@@ -154,7 +153,7 @@
             <Border Style="{StaticResource CardStyle}" Padding="12,10" Margin="0,0,0,8"
                     Visibility="{Binding HasSessions, Converter={StaticResource BoolToVisibility}}">
                 <StackPanel>
-                    <TextBlock Text="正在运行的游戏" FontSize="10.5"
+                    <TextBlock Text="正在运行的游戏" FontSize="11"
                                Foreground="{DynamicResource Muted}" Margin="0,0,0,8" />
                     <ItemsControl ItemsSource="{Binding BarSessions}"
                                   ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -172,9 +171,9 @@
                                                   RelativeSource={RelativeSource AncestorType=UserControl}}"
                                         CommandParameter="{Binding}">
                                     <StackPanel>
-                                        <TextBlock Text="{Binding Title}" FontSize="10.5"
+                                        <TextBlock Text="{Binding Title}" FontSize="11"
                                                    FontWeight="SemiBold" />
-                                        <TextBlock Text="{Binding Subtitle}" FontSize="9"
+                                        <TextBlock Text="{Binding Subtitle}" FontSize="11"
                                                    Foreground="{DynamicResource Faint}" />
                                     </StackPanel>
                                 </Button>
@@ -196,7 +195,7 @@
                         <TextBlock Text="崩溃分析" FontSize="12" FontWeight="SemiBold"
                                    Foreground="{DynamicResource Text}" VerticalAlignment="Center" />
                         <Button Content="关闭" Style="{StaticResource GhostButton}"
-                                HorizontalAlignment="Right" Padding="10,2" FontSize="10.5"
+                                HorizontalAlignment="Right" Padding="10,2" FontSize="11"
                                 Command="{Binding CloseAnalysisCommand}" />
                     </Grid>
 
@@ -212,7 +211,7 @@
         </StackPanel>
 
         <!-- 日志终端 -->
-        <Border Grid.Row="3" Background="#101A16" CornerRadius="10" Padding="12,10">
+        <Border Grid.Row="3" Background="#1B191F" CornerRadius="10" Padding="12,10">
             <Grid>
                 <ListBox x:Name="LogList" ItemsSource="{Binding Lines}"
                          ItemTemplate="{StaticResource LogLineTemplate}"
@@ -226,7 +225,7 @@
                          VirtualizingStackPanel.VirtualizationMode="Recycling" />
 
                 <TextBlock Text="点击「启动」后，游戏的输出会出现在这里"
-                           FontSize="11.5" Foreground="#4E6357"
+                           FontSize="11.5" Foreground="#C6BFCB"
                            HorizontalAlignment="Center" VerticalAlignment="Center"
                            Visibility="{Binding HasLines, Converter={StaticResource InverseBoolToVisibility}}" />
             </Grid>

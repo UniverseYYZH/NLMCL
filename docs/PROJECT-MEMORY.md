@@ -1,9 +1,15 @@
 # 项目记忆（巩固上下文）
 
-> 更新：2026-11-13 21:30
+> 当前基线与验证命令更新于 2026-12-30，其余记录沿用 2026-11-13 21:30 的版本。
 > 用途：交接/续接时先读本页，避免重复试错。详细历史见 `HANDOVER.md` 与 `FIX-*`。
 
 ## 1. 当前基线
+
+2026-12-30 的代码基线为 `9932761`。按第 5 节命令运行 Debug 和 Release 完整套件，每次实测 **900 个，891 通过、0 失败、9 跳过**，退出码均为 0。跳过的 9 个用例需要真机环境。
+
+近期功能改动、数据安全修复和待真机验收项见[交接文档的当前续接基线](HANDOVER.md#当前续接基线)。
+
+### 历史构建与验收记录（2026-11-13）
 
 ```text
 仓库：D:\Users\zyh\Desktop\NLCL\NLMCL
@@ -14,7 +20,7 @@ exe：2,300,416 字节（Release net48）
 schemaVersion：9
 ```
 
-最新构建产物：
+当时的 Release 构建产物路径
 
 ```text
 src\NLMCL.App\bin\Release\net48\NLMCL.exe
@@ -115,12 +121,14 @@ WizardViewModel
 
 ## 5. 验证命令
 
+在仓库根目录按需任选一条。脚本先构建 `NLMCL.sln`，再用 xUnit 控制台运行同一配置的测试程序集。省略 `-Configuration` 时默认使用 Debug。
+
 ```powershell
-$env:NUGET_PACKAGES='E:\NLMCL-tools\nuget'
-E:\NLMCL-tools\dotnet\dotnet.exe build NLMCL.sln -c Release -m:1
-E:\NLMCL-tools\nuget\xunit.runner.console\2.9.2\tools\net472\xunit.console.exe `
-  tests\NLMCL.Tests\bin\Debug\net48\NLMCL.Tests.dll -nologo -parallel none
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\test.ps1 -Configuration Release
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\test.ps1 -Configuration Debug
 ```
+
+Release 运行 `tests\NLMCL.Tests\bin\Release\net48\NLMCL.Tests.dll`，Debug 运行 `tests\NLMCL.Tests\bin\Debug\net48\NLMCL.Tests.dll`。
 
 测试前检查内存/CPU，单次启动，避免重复 UIAutomation 枚举。
 

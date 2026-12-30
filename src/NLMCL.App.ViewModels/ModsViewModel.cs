@@ -18,15 +18,22 @@ namespace NLMCL.App.ViewModels
     {
         private readonly IModManager _manager;
         private readonly IModUpdateChecker? _updates;
+        private readonly RequiredModInstaller? _dependencies;
+        private readonly IDialogService? _dialogs;
 
         private string _modsDirectory = string.Empty;
         private string _gameVersion = string.Empty;
         private string _loader = string.Empty;
 
-        public ModsViewModel(IModManager manager, IModUpdateChecker? updates = null)
+        public ModsViewModel(IModManager manager, IModUpdateChecker? updates = null,
+            IResourceCatalog? catalog = null, IResourceInstaller? installer = null,
+            IDialogService? dialogs = null, DownloadQueue? queue = null)
         {
             _manager = manager ?? throw new ArgumentNullException(nameof(manager));
             _updates = updates;
+            _dialogs = dialogs;
+            if (catalog != null && installer != null)
+                _dependencies = new RequiredModInstaller(catalog, installer, queue ?? new DownloadQueue());
         }
 
         public ObservableCollection<ModEntry> Mods { get; } = new ObservableCollection<ModEntry>();
@@ -58,6 +65,73 @@ namespace NLMCL.App.ViewModels
 
         public bool HasMods => Mods.Count > 0;
 
+        [RelayCommand]
+        public async Task InstallMissingAsync(ModEntry? entry)
+        {
+            if (IsBusy || entry == null || !Mods.Contains(entry)) return;
+            string directory = _modsDirectory;
+            string game = _gameVersion;
+            string loader = _loader.ToLowerInvariant();
+            if (_dependencies == null || _dialogs == null || string.IsNullOrWhiteSpace(game)
+                || string.IsNullOrWhiteSpace(loader))
+            {
+                StatusText = entry.DisplayName + " 需要 " + string.Join("、", entry.MissingDependencies)
+                    + "。请确认实例的游戏版本和加载器，再在「导入资源」搜索并手动补装。";
+                return;
+            }
+            // 本地 mod ID 不等同于 Modrinth slug。只使用明确的项目 ID，版本仍按实例筛选。
+            var references = new List<ResourceDependency>();
+            var unresolved = new List<string>();
+            foreach (string id in entry.MissingDependencies)
+            {
+                if (id == "fabric-api" && loader == "fabric")
+                    references.Add(new ResourceDependency("P7dR8mSH", null, "required"));
+                else if (id == "architectury" && (loader == "fabric" || loader == "forge" || loader == "neoforge"))
+                    references.Add(new ResourceDependency("lhGA9TYQ", null, "required"));
+                else unresolved.Add(id);
+            }
+            string guide = unresolved.Count == 0 ? string.Empty : entry.DisplayName + " 需要 "
+                + string.Join("、", unresolved) + "，来源无法唯一确认。请在「导入资源」搜索这些依赖名称，选择 "
+                + game + " / " + loader + " 的文件，或从 Mod 作者页面手动补装。";
+            if (references.Count == 0) { StatusText = guide; return; }
+            IsBusy = true;
+            string result;
+            try
+            {
+                StatusText = "正在查找 " + entry.DisplayName + " 的兼容前置…";
+                var plan = await _dependencies.PlanAsync(references, game, loader,
+                    new HashSet<string>(StringComparer.OrdinalIgnoreCase), CancellationToken.None);
+                if (!Mods.Contains(entry) || game != _gameVersion || loader != _loader.ToLowerInvariant()
+                    || !string.Equals(directory, _modsDirectory, StringComparison.OrdinalIgnoreCase))
+                    return;
+                if (!_dialogs.Confirm("补装前置", "为「" + InstanceText + "」的 " + entry.DisplayName
+                    + " 安装以下 " + game + " / " + loader + " 前置：\n"
+                    + string.Join("\n", plan.Select(file => file.Name)) + "\n" + guide))
+                {
+                    StatusText = "已取消补装前置。";
+                    return;
+                }
+                // 将解析时捕获的 mods 目录作为安装根，避免异步切换实例重定向下载。
+                string instance = Path.GetDirectoryName(directory)!;
+                await _dependencies.InstallAsync(plan, instance, string.Empty, CancellationToken.None);
+                result = "前置安装完成，已重新检查。" + guide;
+            }
+            catch (Exception ex)
+            {
+                result = "补装失败：" + entry.DisplayName + "（需要 " + string.Join("、", entry.MissingDependencies)
+                    + "，" + game + " / " + loader + "）。" + ex.Message + " 请检查网络后重试，或到「导入资源」手动补装。";
+            }
+            finally
+            {
+                IsBusy = false;
+                if (directory != _modsDirectory) await RefreshAsync();
+            }
+            if (!string.Equals(directory, _modsDirectory, StringComparison.OrdinalIgnoreCase)) return;
+            await RefreshAsync();
+            StatusText = Mods.Any(mod => mod.Enabled && mod.HasMissingDependencies)
+                ? result + " 仍有缺失前置，请查看各 Mod 的提示。" : result;
+        }
+
         /// <summary>当前模组目录（界面上显示，方便用户确认文件放对了没）。</summary>
         [ObservableProperty]
         private string _modsDirectoryText = string.Empty;
@@ -86,6 +160,11 @@ namespace NLMCL.App.ViewModels
         /// <summary>主窗口在切换实例时调用。</summary>
         public void SetInstance(string modsDirectory, string instanceName, string gameVersion, string loader)
         {
+            if (_modsDirectory != modsDirectory)
+            {
+                Mods.Clear();
+                OnPropertyChanged(nameof(HasMods));
+            }
             _modsDirectory = modsDirectory ?? string.Empty;
             ModsDirectoryText = _modsDirectory;
             _gameVersion = gameVersion ?? string.Empty;
@@ -275,7 +354,8 @@ namespace NLMCL.App.ViewModels
             if (missing.Count > 0)
             {
                 warnings.Add("以下 Mod 缺少前置：" + string.Join("；", missing.Select(
-                    mod => mod.DisplayName + "（缺 " + string.Join("、", mod.MissingDependencies) + "）")));
+                    mod => mod.DisplayName + "（缺 " + string.Join("、", mod.MissingDependencies) + "）"))
+                    + "。请到「Mod 管理」点击「补装前置」处理，无法解析的依赖可到「导入资源」搜索。");
             }
 
             string renderer = BuildRendererWarning(mods);

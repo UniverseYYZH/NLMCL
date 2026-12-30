@@ -34,7 +34,7 @@
                     CommandParameter="{Binding}">
                 <StackPanel>
                     <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold" />
-                    <TextBlock Text="{Binding Description}" FontSize="9.5" Opacity="0.62"
+                    <TextBlock Text="{Binding Description}" FontSize="11" Opacity="0.62"
                                Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
             </Button>
@@ -49,11 +49,17 @@
                     IsEnabled="{Binding DataContext.IsLaunching,
                                         RelativeSource={RelativeSource AncestorType=Window},
                                         Converter={StaticResource InverseBool}}">
-            <Border Padding="11,9" Margin="0,0,0,6">
+            <Border Margin="0,0,0,6">
                 <Border.Style>
                     <Style TargetType="Border" BasedOn="{StaticResource CardStyle}">
+                        <Setter Property="Padding" Value="11,9" />
                         <Style.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="BorderBrush" Value="{DynamicResource Primary}" />
+                            </Trigger>
                             <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                <Setter Property="BorderThickness" Value="4,1,1,1" />
+                                <Setter Property="Padding" Value="8,9,11,9" />
                                 <Setter Property="BorderBrush" Value="{DynamicResource Primary}" />
                                 <Setter Property="Background" Value="{DynamicResource PrimarySoft}" />
                             </DataTrigger>
@@ -70,13 +76,13 @@
 
                     <!-- 类型图标块 -->
                     <!-- 加载器徽标 -->
-                    <Border Grid.Column="0" Width="42" Height="42" CornerRadius="9"
+                    <Border Grid.Column="0" MinWidth="46" Height="42" Padding="4,0" CornerRadius="9"
                             Margin="0,0,12,0"
                             VerticalAlignment="Center">
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                             <TextBlock Text="{Binding LoaderBadgeText}" FontSize="14" FontWeight="Bold"
                                        Foreground="{DynamicResource Primary}" HorizontalAlignment="Center" />
-                            <TextBlock Text="{Binding LoaderLabel}" FontSize="7"
+                            <TextBlock Text="{Binding LoaderLabel}" FontSize="11"
                                        Foreground="{DynamicResource Muted}" Margin="0,1,0,0"
                                        HorizontalAlignment="Center" />
                         </StackPanel>
@@ -105,7 +111,7 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="{Binding Name}" FontSize="14.5" FontWeight="SemiBold"
+                            <TextBlock Text="{Binding Name}" ToolTip="{Binding Name}" FontSize="14.5" FontWeight="SemiBold"
                                        Foreground="{DynamicResource Text}"
                                        TextTrimming="CharacterEllipsis" />
                             <Border Grid.Column="1" Margin="8,0,0,0" Padding="7,1"
@@ -114,20 +120,20 @@
                                     CornerRadius="7" VerticalAlignment="Center"
                                     ToolTip="{Binding Warning}"
                                     Visibility="{Binding HasWarning, Converter={StaticResource BoolToVisibility}}">
-                                <TextBlock Text="需检查" FontSize="9.5" FontWeight="SemiBold"
+                                <TextBlock Text="需检查" FontSize="11" FontWeight="SemiBold"
                                            Foreground="{DynamicResource Amber}" />
                             </Border>
                         </Grid>
                         <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                            <TextBlock Text="{Binding LastLaunchLabel}" FontSize="10.5"
+                            <TextBlock Text="{Binding LastLaunchLabel}" FontSize="11"
                                        Foreground="{DynamicResource Muted}" />
-                            <TextBlock Text="{Binding BasedOn}" FontSize="10.5"
+                            <TextBlock Text="{Binding BasedOn}" TextTrimming="CharacterEllipsis" MaxWidth="128" FontSize="11"
                                        Foreground="{DynamicResource Faint}" Margin="10,0,0,0"
                                        Visibility="{Binding HasBasedOn, Converter={StaticResource BoolToVisibility}}" />
                         </StackPanel>
                         <TextBlock Text="{Binding FolderName, StringFormat=versions/{0}}"
-                                   FontSize="9.25" Margin="0,3,0,0"
-                                   FontFamily="Cascadia Mono, Consolas"
+                                   FontSize="11" Margin="0,3,0,0"
+                                   FontFamily="{DynamicResource MonoFont}"
                                    Foreground="{DynamicResource Faint}"
                                    TextTrimming="CharacterEllipsis"
                                    ToolTip="{Binding DirectoryLabel}" />
@@ -140,15 +146,15 @@
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding Kind}" Value="Snapshot">
                                         <Setter Property="Background" Value="{DynamicResource SnapshotBg}" />
-                                        <Setter Property="BorderBrush" Value="#DEC58C" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource AmberBorder}" />
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding Kind}" Value="OldBeta">
                                         <Setter Property="Background" Value="{DynamicResource OldBg}" />
-                                        <Setter Property="BorderBrush" Value="#CFC7B5" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding Kind}" Value="OldAlpha">
                                         <Setter Property="Background" Value="{DynamicResource OldBg}" />
-                                        <Setter Property="BorderBrush" Value="#CFC7B5" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -189,12 +195,12 @@
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Foreground" Value="{DynamicResource FrameMuted}" />
             <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Padding" Value="12,0" />
-            <Setter Property="FontSize" Value="13.5" />
+            <Setter Property="Padding" Value="11,0" />
+            <Setter Property="FontSize" Value="13" />
             <Setter Property="FontWeight" Value="Medium" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Focusable" Value="True" />
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocusVisual}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -207,16 +213,16 @@
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#6B1010" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FrameRedDeep}" />
                                 <Setter Property="Foreground" Value="{DynamicResource FrameText}" />
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
                                 <Setter TargetName="Line" Property="Background" Value="{DynamicResource FrameText}" />
-                                <Setter TargetName="Bd" Property="Background" Value="#6B1010" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FrameRedDeep}" />
                                 <Setter Property="Foreground" Value="{DynamicResource FrameText}" />
                             </Trigger>
                             <DataTrigger Binding="{Binding IsActive}" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#6B1010" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FrameRedDeep}" />
                                 <Setter TargetName="Line" Property="Background" Value="{DynamicResource FrameYellow}" />
                                 <Setter Property="Foreground" Value="{DynamicResource FrameYellow}" />
                                 <Setter Property="FontWeight" Value="SemiBold" />
@@ -227,64 +233,69 @@
             </Setter>
         </Style>
 
-        <Style x:Key="HeroGhostButton" TargetType="Button">
-            <Setter Property="Background" Value="#F4ECD9" />
-            <Setter Property="Foreground" Value="#2E4538" />
-            <Setter Property="BorderBrush" Value="#D9C9AC" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Padding" Value="14,8" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="FontSize" Value="11.5" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="8" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#EADFC8" />
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
+        <Style x:Key="HeroGhostButton" TargetType="Button" BasedOn="{StaticResource GhostButton}">
+            <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
 
-        <DataTemplate x:Key="TopNavItemTemplate">            <Button Style="{StaticResource TopNavButton}"
+        <DataTemplate x:Key="TopNavItemTemplate">
+            <Button Style="{StaticResource TopNavButton}"
                     Visibility="{Binding IsTopLevel, Converter={StaticResource BoolToVisibility}}"
                     Command="{Binding DataContext.SelectSectionCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                     CommandParameter="{Binding}"
                     ToolTip="{Binding Description}">
-                <TextBlock Text="{Binding Title}">
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="Foreground" Value="{DynamicResource FrameMuted}" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsActive}" Value="True">
-                                    <Setter Property="Foreground" Value="{DynamicResource FrameYellow}" />
-                                    <Setter Property="FontWeight" Value="SemiBold" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </TextBlock.Style>
-                </TextBlock>
+                <StackPanel Orientation="Horizontal">
+                    <Path Width="16" Height="16" Margin="0,0,7,0"
+                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}">
+                        <Path.Style>
+                            <Style TargetType="Path" BasedOn="{StaticResource LineIcon}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Section}" Value="Versions">
+                                        <Setter Property="Data" Value="{StaticResource IconVersions}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Section}" Value="World">
+                                        <Setter Property="Data" Value="{StaticResource IconWorld}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Section}" Value="Download">
+                                        <Setter Property="Data" Value="{StaticResource IconDownload}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Section}" Value="Multiplayer">
+                                        <Setter Property="Data" Value="{StaticResource IconMultiplayer}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Section}" Value="Ningli">
+                                        <Setter Property="Data" Value="{StaticResource IconNingli}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Section}" Value="Snapshot">
+                                        <Setter Property="Data" Value="{StaticResource IconSnapshot}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Section}" Value="Skin">
+                                        <Setter Property="Data" Value="{StaticResource IconSkin}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Section}" Value="Launch">
+                                        <Setter Property="Data" Value="{StaticResource IconLaunch}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Section}" Value="Settings">
+                                        <Setter Property="Data" Value="{StaticResource IconSettings}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Path.Style>
+                    </Path>
+                    <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+                </StackPanel>
             </Button>
         </DataTemplate>
 
         </ResourceDictionary>
     </Window.Resources>
 
-    <Grid>
+    <!-- ApplyScale 只缩放一次。内部保留有限的列表视口，空间不足时滚动整个布局。 -->
+    <ScrollViewer x:Name="Viewport" Background="{DynamicResource Bg}" CanContentScroll="False"
+                  HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+    <Grid Width="{Binding ViewportWidth, ElementName=Viewport}" Height="{Binding ViewportHeight, ElementName=Viewport}"
+          MinWidth="896" MinHeight="564">
         <Grid.RowDefinitions>
-            <RowDefinition Height="62" />
-            <RowDefinition Height="48" />
+            <RowDefinition Height="56" />
+            <RowDefinition Height="42" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
@@ -302,18 +313,18 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Border Width="42" Height="42" CornerRadius="11" Background="#600000">
+                    <Border Width="38" Height="38" CornerRadius="10" Background="{DynamicResource FrameRed}">
                         <Border.Effect>
                             <DropShadowEffect BlurRadius="10" ShadowDepth="1" Opacity="0.16" Color="#3A0000" />
                         </Border.Effect>
                         <TextBlock Text="N" FontSize="21" FontWeight="Bold"
-                                   Foreground="#F8D818"
+                                   Foreground="{DynamicResource FrameYellow}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="{Binding ProductName}" FontSize="18" FontWeight="Bold"
                                    Foreground="{DynamicResource Text}" />
-                        <TextBlock Text="像素世界库  ·  本地优先" FontSize="10.5"
+                        <TextBlock Text="像素世界库  ·  本地优先" FontSize="11"
                                    Foreground="{DynamicResource Muted}" Margin="0,2,0,0" />
                     </StackPanel>
                 </StackPanel>
@@ -323,27 +334,32 @@
                         CornerRadius="8" Padding="9,5" ToolTip="离线可用">
                     <StackPanel Orientation="Horizontal">
                         <Ellipse Width="6" Height="6" Fill="{DynamicResource Primary}" Margin="0,0,6,0" />
-                        <TextBlock Text="本地可用" FontSize="10.5"
+                        <TextBlock Text="本地可用" FontSize="11"
                                    Foreground="{DynamicResource Muted}" />
-                        <TextBlock Text="{Binding Download.Queue.Summary}" FontSize="10.5"
+                        <TextBlock MaxWidth="210" TextTrimming="CharacterEllipsis" Text="{Binding Download.Queue.Summary}" FontSize="11"
                                    Foreground="{DynamicResource Amber}" Margin="10,0,0,0" />
                     </StackPanel>
                 </Border>
-                <Button Grid.Column="2" Height="50" MinWidth="204" Background="{DynamicResource Surface}"
+                <Button Grid.Column="2" Height="44" Width="198" Background="{DynamicResource Surface}"
                         BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
-                        Padding="7,0,13,0" Cursor="Hand" Click="AccountCardClicked"
+                        Padding="7,0,13,0" Cursor="Hand" Click="AccountCardClicked" FocusVisualStyle="{StaticResource KeyboardFocusVisual}"
                         HorizontalContentAlignment="Stretch"
                         AutomationProperties.Name="账号与切换"
                         AutomationProperties.HelpText="打开账号列表，切换或移除账号">
                     <Button.Template>
                         <ControlTemplate TargetType="Button">
-                            <Border Background="{TemplateBinding Background}"
+                            <Border x:Name="AccountFrame" Background="{TemplateBinding Background}"
                                     BorderBrush="{TemplateBinding BorderBrush}"
                                     BorderThickness="{TemplateBinding BorderThickness}"
                                     CornerRadius="10" Padding="{TemplateBinding Padding}">
                                 <ContentPresenter HorizontalAlignment="Stretch"
                                                   VerticalAlignment="Center" />
                             </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="AccountFrame" Property="BorderBrush" Value="{DynamicResource Primary}" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
                         </ControlTemplate>
                     </Button.Template>
                     <Grid>
@@ -358,17 +374,16 @@
                                 <RectangleGeometry Rect="0,0,36,36" RadiusX="18" RadiusY="18" />
                             </Border.Clip>
                             <Grid>
-                                <TextBlock Text="?" FontSize="15" Foreground="{DynamicResource OnPrimary}"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Path Style="{StaticResource LineIcon}" Stroke="{DynamicResource OnPrimary}" Data="M6,5 A4,4 0 1 0 14,5 A4,4 0 1 0 6,5 M2,19 V17 Q2,12 10,12 Q18,12 18,17 V19" />
                                 <Image Source="{Binding AvatarPng, Converter={StaticResource PngBytesToImage}}" Stretch="UniformToFill"
                                        RenderOptions.BitmapScalingMode="NearestNeighbor"
                                        Visibility="{Binding HasAvatar, Converter={StaticResource BoolToVisibility}}" />
                             </Grid>
                         </Border>
                         <StackPanel Grid.Column="1" Margin="9,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding AccountName}" FontSize="13" FontWeight="SemiBold"
+                            <TextBlock Text="{Binding AccountName}" TextTrimming="CharacterEllipsis" FontSize="13" FontWeight="SemiBold"
                                        Foreground="{DynamicResource Text}" />
-                            <TextBlock Text="{Binding AccountType}" FontSize="10"
+                            <TextBlock Text="{Binding AccountType}" FontSize="11"
                                        Foreground="{DynamicResource Muted}" Margin="0,2,0,0" />
                         </StackPanel>
                         <TextBlock Grid.Column="2" Text="›" FontSize="16"
@@ -380,14 +395,7 @@
 
         <!-- ================= F 顶部导航 ================= -->
         <Border Grid.Row="1" Grid.ColumnSpan="2"
-                BorderBrush="#4A0000" BorderThickness="0,0,0,1">
-            <Border.Background>
-                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                    <GradientStop Color="#560000" Offset="0" />
-                    <GradientStop Color="#6B0A0A" Offset="0.55" />
-                    <GradientStop Color="#500000" Offset="1" />
-                </LinearGradientBrush>
-            </Border.Background>
+                Background="{DynamicResource FrameRed}">
             <Grid Margin="26,0">
                 <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
                               Background="Transparent">
@@ -409,7 +417,7 @@
         <!-- ================= 主区域 ================= -->
         <Grid Grid.Row="2" Grid.Column="1">
             <!-- F 世界库 -->
-            <Grid Margin="26,18,26,12"
+            <Grid Margin="{StaticResource PageInset}"
                   Visibility="{Binding IsVersionsSection, Converter={StaticResource BoolToVisibility}}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -424,12 +432,11 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
-                        <TextBlock Text="WORLD LIBRARY  /  LOCAL FIRST" FontSize="9.5"
-                                   FontFamily="Cascadia Mono, Consolas"
+                        <TextBlock Text="WORLD LIBRARY  /  LOCAL FIRST" FontSize="11"
+                                   FontFamily="{DynamicResource MonoFont}"
                                    Foreground="{DynamicResource Faint}" />
-                        <TextBlock Text="今天去哪个世界？" FontSize="29" FontWeight="Bold"
-                                   Foreground="{DynamicResource Text}" Margin="0,3,0,0" />
-                        <TextBlock Text="选择一个本地实例继续；版本、模组、快照都只保存在这台电脑。"
+                        <TextBlock Text="今天去哪个世界？" HorizontalAlignment="Left" Style="{StaticResource PageTitle}" Margin="0,3,0,0" />
+                        <TextBlock TextWrapping="Wrap" Text="选择一个本地实例继续；版本、模组、快照都只保存在这台电脑。"
                                    FontSize="12" Foreground="{DynamicResource Muted}" Margin="0,6,0,0" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom"
@@ -442,110 +449,59 @@
                     </StackPanel>
                 </Grid>
 
-                <!-- 当前世界 Hero：浅色像素风景，信息面板放在左侧 -->
-                <Border Grid.Row="1" CornerRadius="16" Margin="0,0,0,14"
-                        BorderBrush="#D5E1CC" BorderThickness="1" ClipToBounds="True">
-                    <Grid MinHeight="226">
-                        <Grid.Background>
-                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                <GradientStop Color="#DFF0F7" Offset="0" />
-                                <GradientStop Color="#F5F2DA" Offset="0.72" />
-                                <GradientStop Color="#F8EFD7" Offset="1" />
-                            </LinearGradientBrush>
-                        </Grid.Background>
-
-                        <!-- 太阳与云 -->
-                        <Ellipse Width="86" Height="86" Fill="#F8D818" Opacity="0.9"
-                                 HorizontalAlignment="Right" VerticalAlignment="Top"
-                                 Margin="0,24,42,0" IsHitTestVisible="False" />
-                        <Border Width="92" Height="22" CornerRadius="11" Background="#C9FFFFFF"
-                                HorizontalAlignment="Right" VerticalAlignment="Top"
-                                Margin="0,52,146,0" IsHitTestVisible="False" />
-                        <Border Width="54" Height="18" CornerRadius="9" Background="#B8FFFFFF"
-                                HorizontalAlignment="Right" VerticalAlignment="Top"
-                                Margin="0,82,230,0" IsHitTestVisible="False" />
-
-                        <!-- 山丘、草地与方块树 -->
-                        <Viewbox Width="470" Height="226" HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                                 Stretch="UniformToFill" IsHitTestVisible="False">
-                            <Canvas Width="470" Height="226">
-                                <Path Data="M0,178 L0,142 C64,108 126,102 184,132 C238,160 280,130 338,108 C390,88 438,108 470,132 L470,226 L0,226 Z"
-                                      Fill="#9DC894" />
-                                <Path Data="M0,198 L0,176 C78,150 158,160 224,182 C300,206 374,174 470,154 L470,226 L0,226 Z"
-                                      Fill="#639B58" />
-                                <Rectangle Canvas.Left="0" Canvas.Top="202" Width="470" Height="24" Fill="#9A7856" />
-                                <Rectangle Canvas.Left="0" Canvas.Top="202" Width="470" Height="7" Fill="#5F9454" />
-                                <!-- 树 -->
-                                <Rectangle Canvas.Left="366" Canvas.Top="150" Width="13" Height="58" Fill="#745035" />
-                                <Rectangle Canvas.Left="340" Canvas.Top="126" Width="66" Height="32" Fill="#3F7047" />
-                                <Rectangle Canvas.Left="350" Canvas.Top="110" Width="46" Height="20" Fill="#4F8757" />
-                                <Rectangle Canvas.Left="330" Canvas.Top="146" Width="30" Height="20" Fill="#3A6742" />
-                                <Rectangle Canvas.Left="386" Canvas.Top="142" Width="30" Height="22" Fill="#477B4F" />
-                                <!-- 草方块 / 小花 -->
-                                <Rectangle Canvas.Left="52" Canvas.Top="188" Width="32" Height="30" Fill="#9B7552" />
-                                <Rectangle Canvas.Left="52" Canvas.Top="188" Width="32" Height="9" Fill="#6DA05D" />
-                                <Rectangle Canvas.Left="94" Canvas.Top="202" Width="18" Height="16" Fill="#B78A5E" />
-                                <Rectangle Canvas.Left="94" Canvas.Top="202" Width="18" Height="5" Fill="#7FAE6D" />
-                                <Ellipse Canvas.Left="132" Canvas.Top="192" Width="5" Height="5" Fill="#F3C94C" />
-                                <Ellipse Canvas.Left="150" Canvas.Top="204" Width="4" Height="4" Fill="#FFFFFF" />
-                                <Ellipse Canvas.Left="28" Canvas.Top="210" Width="4" Height="4" Fill="#F3C94C" />
-                            </Canvas>
-                        </Viewbox>
-
-                        <!-- 信息面板 -->
-                        <Border Margin="18" Padding="18,14" MaxWidth="566"
-                                HorizontalAlignment="Left" VerticalAlignment="Center"
-                                Background="#F4FFFCF3" BorderBrush="#D9E3D1" BorderThickness="1"
-                                CornerRadius="12">
+                <!-- 当前世界 -->
+                <Border Grid.Row="1" CornerRadius="14" Margin="0,0,0,14" Background="{StaticResource Sunset}">
+                    <Grid>
+                        <Border Margin="24,18" MaxWidth="540" HorizontalAlignment="Left" VerticalAlignment="Center">
                             <StackPanel>
-                                <TextBlock Text="CURRENT WORLD  /  本地实例" FontSize="9.5"
-                                           FontFamily="Cascadia Mono, Consolas"
-                                           Foreground="{DynamicResource Primary}" />
+                                <TextBlock Text="CURRENT WORLD  /  本地实例" FontSize="11"
+                                           FontFamily="{DynamicResource MonoFont}"
+                                           Foreground="{DynamicResource FrameYellow}" />
                                 <Grid Margin="0,4,0,0">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Grid.Column="0"
-                                               Text="{Binding SelectedVersion.Name, TargetNullValue=未选择实例}"
+                                               ToolTip="{Binding SelectedVersion.InstancePath}" Text="{Binding SelectedVersion.Name, TargetNullValue=未选择实例, FallbackValue=未选择实例}"
                                                FontSize="30" FontWeight="Bold"
-                                               Foreground="{DynamicResource Text}"
+                                               Foreground="{DynamicResource FrameText}"
                                                TextTrimming="CharacterEllipsis" />
                                     <Border Grid.Column="1" Background="{DynamicResource FrameYellow}"
                                             CornerRadius="7" Padding="8,3" Margin="10,5,0,0"
                                             VerticalAlignment="Top">
-                                        <TextBlock Text="{Binding SelectedVersion.KindLabel, TargetNullValue=本地}"
-                                                   FontSize="9.5" FontWeight="SemiBold" Foreground="#503A00" />
+                                        <TextBlock Text="{Binding SelectedVersion.KindLabel, TargetNullValue=本地, FallbackValue=本地}"
+                                                   FontSize="11" FontWeight="SemiBold" Foreground="#503A00" />
                                     </Border>
                                 </Grid>
                                 <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                                     <TextBlock Text="{Binding SelectedVersion.LastLaunchLabel, TargetNullValue=尚未选择版本}"
-                                               FontSize="11" Foreground="{DynamicResource Muted}" />
-                                    <TextBlock Text="  ·  " FontSize="11" Foreground="{DynamicResource Faint}" />
+                                               FontSize="11" Foreground="{DynamicResource FrameMuted}" />
+                                    <TextBlock Text="  ·  " FontSize="11" Foreground="{DynamicResource FrameMuted}" />
                                     <TextBlock Text="{Binding VersionCountLabel}" FontSize="11"
-                                               Foreground="{DynamicResource Muted}" />
-                                    <TextBlock Text="  ·  " FontSize="11" Foreground="{DynamicResource Faint}" />
+                                               Foreground="{DynamicResource FrameMuted}" />
+                                    <TextBlock Text="  ·  " FontSize="11" Foreground="{DynamicResource FrameMuted}" />
                                     <TextBlock Text="本地 · 离线可用" FontSize="11"
-                                               Foreground="{DynamicResource Muted}" />
+                                               Foreground="{DynamicResource FrameMuted}" />
                                 </StackPanel>
-                                <Border Background="#EAF1E3" CornerRadius="7" Padding="9,5"
+                                <Border Background="#40200010" CornerRadius="7" Padding="9,5"
                                         Margin="0,8,0,0" HorizontalAlignment="Left"
                                         ToolTip="{Binding CurrentGameDirectory}">
                                     <TextBlock Text="{Binding SelectedVersion.FolderName, StringFormat=versions/{0}, TargetNullValue=尚未选择实例}"
-                                               FontSize="9.5" FontFamily="Cascadia Mono, Consolas"
-                                               Foreground="{DynamicResource Primary}"
+                                               FontSize="11" FontFamily="{DynamicResource MonoFont}"
+                                               Foreground="{DynamicResource FrameYellow}"
                                                TextTrimming="CharacterEllipsis" MaxWidth="430" />
                                 </Border>
                                 <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                                    <Button Content="▶  启动游戏" Style="{StaticResource PrimaryButton}"
+                                    <Button Content="▶  启动游戏" Background="{DynamicResource FrameYellow}" Foreground="{DynamicResource FrameRedDeep}" FontWeight="Bold" Style="{StaticResource PrimaryButton}"
                                             Padding="18,9" Command="{Binding LaunchSelectedCommand}"
                                             IsEnabled="{Binding IsLaunching, Converter={StaticResource InverseBool}}" />
-                                    <Button Content="打开目录" Style="{StaticResource GhostButton}"
+                                    <Button Content="打开目录" Style="{StaticResource HeroGhostButton}"
                                             Margin="7,0,0,0" Command="{Binding OpenGameDirectoryCommand}" />
-                                    <Button Content="修复" Style="{StaticResource GhostButton}"
+                                    <Button Content="修复" Style="{StaticResource HeroGhostButton}"
                                             Margin="7,0,0,0" Command="{Binding RepairSelectedCommand}"
                                             IsEnabled="{Binding IsLaunching, Converter={StaticResource InverseBool}}" />
-                                    <Button Content="快照" Style="{StaticResource GhostButton}"
+                                    <Button Content="快照" Style="{StaticResource HeroGhostButton}"
                                             Margin="7,0,0,0" Command="{Binding GoToSnapshotsCommand}" />
                                     <Button Content="重启" Style="{StaticResource GhostButton}"
                                             Margin="7,0,0,0" Command="{Binding RestartGameCommand}"
@@ -559,7 +515,7 @@
                 <Grid Grid.Row="2">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="318" />
+                        <ColumnDefinition Width="0.48*" MinWidth="276" MaxWidth="352" />
                     </Grid.ColumnDefinitions>
 
                     <!-- 左：我的世界库 -->
@@ -577,13 +533,13 @@
                             <StackPanel Grid.Column="0" Orientation="Horizontal">
                                 <TextBlock Text="我的世界库" FontSize="16" FontWeight="SemiBold"
                                            Foreground="{DynamicResource Text}" VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding VersionCountLabel}" FontSize="10.5"
+                                <TextBlock Text="{Binding VersionCountLabel}" FontSize="11"
                                            Foreground="{DynamicResource Muted}" Margin="9,2,0,0"
                                            VerticalAlignment="Center" />
                             </StackPanel>
                             <StackPanel Grid.Column="2" Orientation="Horizontal">
                                 <Button Content="刷新" Style="{StaticResource GhostButton}" Padding="10,4"
-                                        FontSize="9.5" Command="{Binding RescanCommand}" />
+                                        FontSize="11" Command="{Binding RescanCommand}" />
                             </StackPanel>
                         </Grid>
                         <Grid Grid.Row="1">
@@ -631,60 +587,64 @@
                         <StackPanel>
                             <Border Style="{StaticResource CardStyle}" Padding="12,10">
                                 <StackPanel>
-                                    <TextBlock Text="下一次冒险" FontSize="9"
+                                    <TextBlock Text="下一次冒险" FontSize="11"
                                                Foreground="{DynamicResource Faint}" />
-                                    <TextBlock Text="{Binding SelectedVersion.Name, TargetNullValue=尚未选择实例}"
+                                    <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding SelectedVersion.Name, TargetNullValue=尚未选择实例, FallbackValue=尚未选择实例}"
                                                FontSize="20" FontWeight="SemiBold"
                                                Foreground="{DynamicResource Primary}" Margin="0,4,0,0" />
                                     <TextBlock Text="{Binding SelectedVersion.LastLaunchLabel, TargetNullValue=选择左侧实例开始}"
                                                Foreground="{DynamicResource Muted}" Margin="0,3,0,0" />
                                     <UniformGrid Columns="3" Margin="0,8,0,0">
                                         <StackPanel>
-                                            <TextBlock Text="JAVA" FontSize="7" Foreground="{DynamicResource Faint}" />
-                                            <TextBlock Text="{Binding EffectiveJavaText}" FontSize="8.5"
+                                            <TextBlock Text="JAVA" FontSize="11" Foreground="{DynamicResource Faint}" />
+                                            <TextBlock Text="{Binding EffectiveJavaText}" FontSize="11"
                                                        Foreground="{DynamicResource Text}" TextTrimming="CharacterEllipsis"
                                                        ToolTip="{Binding EffectiveJavaText}" />
                                         </StackPanel>
                                         <StackPanel>
-                                            <TextBlock Text="MEMORY" FontSize="7" Foreground="{DynamicResource Faint}" />
-                                            <TextBlock Text="{Binding MemoryMb, StringFormat={}{0} MB}" FontSize="8.5"
+                                            <TextBlock Text="MEMORY" FontSize="11" Foreground="{DynamicResource Faint}" />
+                                            <TextBlock Text="{Binding MemoryMb, StringFormat={}{0} MB}" FontSize="11"
                                                        Foreground="{DynamicResource Text}" />
                                         </StackPanel>
                                         <StackPanel>
-                                            <TextBlock Text="VERSIONS" FontSize="7" Foreground="{DynamicResource Faint}" />
-                                            <TextBlock Text="{Binding VersionCountLabel}" FontSize="8.5"
+                                            <TextBlock Text="VERSIONS" FontSize="11" Foreground="{DynamicResource Faint}" />
+                                            <TextBlock Text="{Binding VersionCountLabel}" FontSize="11"
                                                        Foreground="{DynamicResource Text}" TextTrimming="CharacterEllipsis" />
                                         </StackPanel>
                                     </UniformGrid>
                                     <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                                         <Button Content="启动" Style="{StaticResource PrimaryButton}"
-                                                Padding="14,6" FontSize="10.5" Command="{Binding LaunchSelectedCommand}"
+                                                Padding="14,6" FontSize="11" Command="{Binding LaunchSelectedCommand}"
                                                 IsEnabled="{Binding IsLaunching, Converter={StaticResource InverseBool}}" />
                                         <Button Content="详情" Style="{StaticResource GhostButton}"
-                                                Padding="12,6" FontSize="10" Margin="6,0,0,0"
+                                                Padding="12,6" FontSize="11" Margin="6,0,0,0"
                                                 Command="{Binding ShowVersionDetailsCommand}"
                                                 CommandParameter="{Binding SelectedVersion}" />
+                                        <Button Content="删除实例" Style="{StaticResource DangerButton}"
+                                                Padding="8,6" Margin="6,0,0,0" FontSize="11"
+                                                Foreground="{DynamicResource Error}" IsEnabled="{Binding HasSelection}"
+                                                Command="{Binding DeleteVersionCommand}" />
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
 
                             <Border Style="{StaticResource CardStyle}" Padding="12,10" Margin="0,7,0,0">
                                 <StackPanel>
-                                    <TextBlock Text="世界动态" FontSize="9"
+                                    <TextBlock Text="世界动态" FontSize="11"
                                                Foreground="{DynamicResource Faint}" />
-                                    <TextBlock Text="{Binding StatusText}" FontSize="10"
+                                    <TextBlock Text="{Binding StatusText}" FontSize="11"
                                                Foreground="{DynamicResource Text}" Margin="0,6,0,0"
                                                TextWrapping="Wrap" />
-                                    <ProgressBar Height="4" Margin="0,8,0,0" IsIndeterminate="True"
+                                    <ProgressBar Height="6" Margin="0,8,0,0" IsIndeterminate="True"
                                                  Foreground="{DynamicResource Primary}"
                                                  Background="{DynamicResource Surface}"
                                                  Visibility="{Binding IsScanningDirectories, Converter={StaticResource BoolToVisibility}}" />
-                                    <TextBlock Text="{Binding ScanProgressText}" FontSize="8.5"
+                                    <TextBlock Text="{Binding ScanProgressText}" FontSize="11"
                                                Foreground="{DynamicResource Muted}" Margin="0,4,0,0"
                                                TextWrapping="Wrap"
                                                Visibility="{Binding IsScanningDirectories, Converter={StaticResource BoolToVisibility}}" />
                                     <Button Content="停止扫描" Style="{StaticResource GhostButton}"
-                                            Padding="10,4" FontSize="9" Margin="0,6,0,0"
+                                            Padding="10,4" FontSize="11" Margin="0,6,0,0"
                                             HorizontalAlignment="Left"
                                             Command="{Binding StopScanAllGameDirectoriesCommand}"
                                             Visibility="{Binding IsScanningDirectories, Converter={StaticResource BoolToVisibility}}" />
@@ -693,12 +653,12 @@
 
                             <Border Style="{StaticResource CardStyle}" Padding="12,10" Margin="0,7,0,0">
                                 <StackPanel>
-                                    <TextBlock Text="游戏目录" FontSize="9"
+                                    <TextBlock Text="游戏目录" FontSize="11"
                                                Foreground="{DynamicResource Faint}" />
                                     <ComboBox ItemsSource="{Binding GameDirectories}"
                                               SelectedItem="{Binding SelectedGameDirectory, Mode=TwoWay}"
                                               ToolTip="{Binding SelectedGameDirectory}"
-                                              FontSize="10" Padding="7,4" Margin="0,6,0,0"
+                                              FontSize="11" Padding="7,4" Margin="0,6,0,0"
                                               Background="{DynamicResource Surface}"
                                               Foreground="{DynamicResource Text}"
                                               MaxDropDownHeight="240">
@@ -706,9 +666,9 @@
                                             <DataTemplate>
                                                 <StackPanel Margin="0,2" MaxWidth="250">
                                                     <TextBlock Text="{Binding Converter={StaticResource DirectoryName}}"
-                                                               FontSize="10" Foreground="{DynamicResource Text}"
+                                                               FontSize="11" Foreground="{DynamicResource Text}"
                                                                TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock Text="{Binding}" FontSize="8"
+                                                    <TextBlock Text="{Binding}" FontSize="11"
                                                                Foreground="{DynamicResource Faint}"
                                                                TextTrimming="CharacterEllipsis" />
                                                 </StackPanel>
@@ -717,15 +677,15 @@
                                     </ComboBox>
                                     <WrapPanel Margin="0,7,0,0">
                                         <Button Content="添加" Style="{StaticResource GhostButton}"
-                                                Padding="8,4" FontSize="9" Command="{Binding AddGameDirectoryCommand}" />
+                                                Padding="8,4" FontSize="11" Command="{Binding AddGameDirectoryCommand}" />
                                         <Button Content="扫描全盘" Style="{StaticResource GhostButton}"
-                                                Padding="8,4" FontSize="9" Margin="4,0,0,0"
+                                                Padding="8,4" FontSize="11" Margin="4,0,0,0"
                                                 Command="{Binding ScanAllGameDirectoriesCommand}" />
                                         <Button Content="移除" Style="{StaticResource GhostButton}"
-                                                Padding="8,4" FontSize="9" Margin="4,0,0,0"
+                                                Padding="8,4" FontSize="11" Margin="4,0,0,0"
                                                 Command="{Binding RemoveGameDirectoryCommand}" />
                                         <Button Content="打开" Style="{StaticResource GhostButton}"
-                                                Padding="8,4" FontSize="9" Margin="4,0,0,0"
+                                                Padding="8,4" FontSize="11" Margin="4,0,0,0"
                                                 Command="{Binding OpenGameDirectoryCommand}" />
                                     </WrapPanel>
                                 </StackPanel>
@@ -742,7 +702,7 @@
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Text="内存 MB" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" />
                                             <TextBox Grid.Column="1" Text="{Binding MemoryMb, UpdateSourceTrigger=PropertyChanged}"
-                                                     FontSize="10" Padding="6,4" Background="{DynamicResource Surface}"
+                                                     FontSize="11" Padding="6,4" Background="{DynamicResource Surface}"
                                                      Foreground="{DynamicResource Text}" BorderBrush="{DynamicResource BorderColor}" />
                                         </Grid>
                                         <Grid Margin="0,0,0,5">
@@ -752,7 +712,7 @@
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Text="Java" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" />
                                             <TextBox Grid.Column="1" Text="{Binding JavaPath, UpdateSourceTrigger=PropertyChanged}"
-                                                     FontSize="9" Padding="6,4" Background="{DynamicResource Surface}"
+                                                     FontSize="11" Padding="6,4" Background="{DynamicResource Surface}"
                                                      Foreground="{DynamicResource Text}" BorderBrush="{DynamicResource BorderColor}" />
                                         </Grid>
                                         <Grid Margin="0,0,0,5">
@@ -762,21 +722,21 @@
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Text="额外参数" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" />
                                             <TextBox Grid.Column="1" Text="{Binding ExtraArguments, UpdateSourceTrigger=PropertyChanged}"
-                                                     FontSize="9" Padding="6,4" Background="{DynamicResource Surface}"
+                                                     FontSize="11" Padding="6,4" Background="{DynamicResource Surface}"
                                                      Foreground="{DynamicResource Text}" BorderBrush="{DynamicResource BorderColor}" />
                                         </Grid>
                                         <StackPanel Orientation="Horizontal" Margin="62,0,0,6">
                                             <TextBox Text="{Binding WindowWidth, UpdateSourceTrigger=PropertyChanged}" Width="54"
-                                                     FontSize="9" Padding="4,4" Background="{DynamicResource Surface}"
+                                                     FontSize="11" Padding="4,4" Background="{DynamicResource Surface}"
                                                      Foreground="{DynamicResource Text}" BorderBrush="{DynamicResource BorderColor}" />
                                             <TextBlock Text="×" Foreground="{DynamicResource Muted}" Margin="5,0" VerticalAlignment="Center" />
                                             <TextBox Text="{Binding WindowHeight, UpdateSourceTrigger=PropertyChanged}" Width="54"
-                                                     FontSize="9" Padding="4,4" Background="{DynamicResource Surface}"
+                                                     FontSize="11" Padding="4,4" Background="{DynamicResource Surface}"
                                                      Foreground="{DynamicResource Text}" BorderBrush="{DynamicResource BorderColor}" />
-                                            <CheckBox Content="全屏" IsChecked="{Binding Fullscreen}" FontSize="9.5"
+                                            <CheckBox Content="全屏" IsChecked="{Binding Fullscreen}" FontSize="11"
                                                       Foreground="{DynamicResource Text}" Margin="10,0,0,0" VerticalAlignment="Center" />
                                         </StackPanel>
-                                        <CheckBox Content="使用代理" IsChecked="{Binding UseProxy}" FontSize="9.5"
+                                        <CheckBox Content="使用代理" IsChecked="{Binding UseProxy}" FontSize="11"
                                                   Foreground="{DynamicResource Text}" Margin="62,0,0,4" />
                                         <Grid Margin="62,0,0,6" IsEnabled="{Binding UseProxy}">
                                             <Grid.ColumnDefinitions>
@@ -784,27 +744,25 @@
                                                 <ColumnDefinition Width="58" />
                                             </Grid.ColumnDefinitions>
                                             <TextBox Text="{Binding ProxyHost, UpdateSourceTrigger=PropertyChanged}"
-                                                     FontSize="9" Padding="6,4" Background="{DynamicResource Surface}"
+                                                     FontSize="11" Padding="6,4" Background="{DynamicResource Surface}"
                                                      Foreground="{DynamicResource Text}" BorderBrush="{DynamicResource BorderColor}"
                                                      ToolTip="代理主机，例如 127.0.0.1" />
                                             <TextBox Grid.Column="1" Text="{Binding ProxyPort, UpdateSourceTrigger=PropertyChanged}"
-                                                     FontSize="9" Padding="4,4" Margin="4,0,0,0" Background="{DynamicResource Surface}"
+                                                     FontSize="11" Padding="4,4" Margin="4,0,0,0" Background="{DynamicResource Surface}"
                                                      Foreground="{DynamicResource Text}" BorderBrush="{DynamicResource BorderColor}"
                                                      ToolTip="代理端口，例如 7890" />
                                         </Grid>
                                         <CheckBox Content="软件 OpenGL 兼容（仅 LWJGL2 旧版本）"
-                                                  IsChecked="{Binding SoftwareOpenGl}" FontSize="9.5"
+                                                  IsChecked="{Binding SoftwareOpenGl}" FontSize="11"
                                                   Foreground="{DynamicResource Text}" Margin="62,0,0,6"
                                                   ToolTip="旧显卡或驱动异常时允许软件渲染回退；新版本会忽略该参数。" />
                                         <WrapPanel Margin="62,0,0,0">
-                                            <Button Content="保存" Style="{StaticResource GhostButton}" Padding="8,4" FontSize="9"
+                                            <Button Content="保存" Style="{StaticResource GhostButton}" Padding="8,4" FontSize="11"
                                                     Command="{Binding SaveSettingsCommand}" />
-                                            <Button Content="重命名" Style="{StaticResource GhostButton}" Padding="8,4" FontSize="9" Margin="4,0,0,0"
+                                            <Button Content="重命名" Style="{StaticResource GhostButton}" Padding="8,4" FontSize="11" Margin="4,0,0,0"
                                                     Command="{Binding RenameVersionCommand}" />
-                                            <Button Content="复制" Style="{StaticResource GhostButton}" Padding="8,4" FontSize="9" Margin="4,0,0,0"
+                                            <Button Content="复制" Style="{StaticResource GhostButton}" Padding="8,4" FontSize="11" Margin="4,0,0,0"
                                                     Command="{Binding CopyVersionCommand}" />
-                                            <Button Content="删除" Style="{StaticResource GhostButton}" Padding="8,4" FontSize="9" Margin="4,0,0,0"
-                                                    Command="{Binding DeleteVersionCommand}" />
                                         </WrapPanel>
                                     </StackPanel>
                                 </Border>
@@ -818,11 +776,11 @@
             <ScrollViewer VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled"
                           Visibility="{Binding IsWorldSection, Converter={StaticResource BoolToVisibility}}">
-                <views:WorldPage Margin="26,18,26,12" />
+                <views:WorldPage Margin="{StaticResource PageInset}" />
             </ScrollViewer>
 
             <!-- 设置页：页头由 SettingsPage 自己负责，避免重复 -->
-            <views:SettingsPage x:Name="SettingsView" Margin="26,18,26,12"
+            <views:SettingsPage x:Name="SettingsView" Margin="{StaticResource PageInset}"
                                 Visibility="{Binding DataContext.IsSettingsSection,
                                                      RelativeSource={RelativeSource AncestorType=Window},
                                                      Converter={StaticResource BoolToVisibility}}" />
@@ -831,28 +789,28 @@
             <!-- Mod 管理页 -->
             
             <!-- 皮肤页 -->
-            <views:SkinPage Margin="26,18,26,12"
+            <views:SkinPage Margin="{StaticResource PageInset}"
                             DataContext="{Binding Skin}"
                             Visibility="{Binding DataContext.IsSkinSection,
                                                  RelativeSource={RelativeSource AncestorType=Window},
                                                  Converter={StaticResource BoolToVisibility}}" />
             <!-- 联机房间 / 局域网 -->
-            <views:MultiplayerHubPage Margin="26,18,26,12"
+            <views:MultiplayerHubPage Margin="{StaticResource PageInset}"
                                       Visibility="{Binding IsMultiplayerSection,
                                                            Converter={StaticResource BoolToVisibility}}" />
 
             <!-- 方块宁理服务器 -->
-            <views:NingliPage x:Name="NingliView" Margin="26,18,26,12"
+            <views:NingliPage x:Name="NingliView" Margin="{StaticResource PageInset}"
                               Visibility="{Binding DataContext.IsNingliSection,
                                                    RelativeSource={RelativeSource AncestorType=Window},
                                                    Converter={StaticResource BoolToVisibility}}" />
 
             <!-- 启动与日志页 -->
             <!-- 实例快照页 -->
-            <views:SnapshotPage Margin="26,18,26,12"
+            <views:SnapshotPage Margin="{StaticResource PageInset}"
                                   Visibility="{Binding IsSnapshotSection, Converter={StaticResource BoolToVisibility}}" />
 
-            <views:LaunchConsolePage Margin="26,18,26,12"
+            <views:LaunchConsolePage Margin="{StaticResource PageInset}"
                                      DataContext="{Binding Console}"
                                      Visibility="{Binding DataContext.IsLaunchSection,
                                                           RelativeSource={RelativeSource AncestorType=Window},
@@ -861,10 +819,11 @@
             <views:DownloadHubPage x:Name="DownloadHub" Visibility="{Binding DataContext.IsDownloadSection, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}" />
         </Grid>
         <!-- 版本详情 -->
-        <Grid Grid.RowSpan="3" Grid.ColumnSpan="2" Panel.ZIndex="999" Background="#66000000"
+        <Grid Grid.RowSpan="3" Grid.ColumnSpan="2" Panel.ZIndex="999" Background="{DynamicResource Scrim}"
               MouseLeftButtonDown="VersionDetailsOverlayClicked"
               Visibility="{Binding IsVersionDetailsOpen, Converter={StaticResource BoolToVisibility}}">
             <Border Width="620" MaxHeight="620" VerticalAlignment="Center" HorizontalAlignment="Center"
+                    Effect="{StaticResource FloatingShadow}"
                     Background="{DynamicResource Card}" CornerRadius="10"
                     BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
                     Padding="18,16">
@@ -873,7 +832,7 @@
                         <StackPanel>
                             <TextBlock Text="{Binding VersionDetailsTitle}" FontSize="15"
                                        FontWeight="SemiBold" Foreground="{DynamicResource Text}" />
-                            <TextBlock Text="{Binding VersionDetailsSubtitle}" FontSize="9.5"
+                            <TextBlock Text="{Binding VersionDetailsSubtitle}" FontSize="11"
                                        Foreground="{DynamicResource Faint}" Margin="0,4,0,0"
                                        TextTrimming="CharacterEllipsis" />
                         </StackPanel>
@@ -884,7 +843,7 @@
 
                     <TextBlock DockPanel.Dock="Top"
                                Text="只读信息；不会修改版本文件或启动游戏。"
-                               FontSize="9.5" Foreground="{DynamicResource Faint}"
+                               FontSize="11" Foreground="{DynamicResource Faint}"
                                Margin="0,0,0,10" />
 
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -896,7 +855,7 @@
                                             <ColumnDefinition Width="112" />
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Text="{Binding Label}" FontSize="10.5"
+                                        <TextBlock Text="{Binding Label}" FontSize="11"
                                                    Foreground="{DynamicResource Muted}"
                                                    VerticalAlignment="Top" />
                                         <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="11.5"
@@ -913,10 +872,11 @@
         </Grid>
 
         <!-- 实例快照 -->
-        <Grid Grid.RowSpan="3" Grid.ColumnSpan="2" Panel.ZIndex="998" Background="#66000000"
+        <Grid Grid.RowSpan="3" Grid.ColumnSpan="2" Panel.ZIndex="998" Background="{DynamicResource Scrim}"
               MouseLeftButtonDown="SnapshotOverlayClicked"
               Visibility="{Binding IsSnapshotPanelOpen, Converter={StaticResource BoolToVisibility}}">
             <Border Width="480" MaxHeight="560" VerticalAlignment="Center" HorizontalAlignment="Center"
+                    Effect="{StaticResource FloatingShadow}"
                     Background="{DynamicResource Card}" CornerRadius="10"
                     BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
                     Padding="16,14">
@@ -930,7 +890,7 @@
                     </Grid>
                     <TextBlock DockPanel.Dock="Top"
                                Text="备份 存档 / config / options.txt。回滚前会自动再存一份当前状态，不会丢东西。"
-                               FontSize="9.5" Foreground="{DynamicResource Faint}"
+                               FontSize="11" Foreground="{DynamicResource Faint}"
                                TextWrapping="Wrap" Margin="0,0,0,10" />
 
                     <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,10,0,0">
@@ -938,11 +898,11 @@
                                 BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
                                 CornerRadius="6" Padding="8,4" Width="250">
                             <Grid>
-                                <TextBlock Text="备注（例如：装 mod 前）" FontSize="10.5" Margin="1,0,0,0"
+                                <TextBlock Text="备注（例如：装 mod 前）" FontSize="11" Margin="1,0,0,0"
                                            Foreground="{DynamicResource Faint}" IsHitTestVisible="False"
                                            Visibility="{Binding SnapshotNote, Converter={StaticResource EmptyToVisibility}}" />
                                 <TextBox Text="{Binding SnapshotNote, UpdateSourceTrigger=PropertyChanged}"
-                                         Background="Transparent" BorderThickness="0" FontSize="10.5"
+                                         Background="Transparent" BorderThickness="0" FontSize="11"
                                          Foreground="{DynamicResource Text}" />
                             </Grid>
                         </Border>
@@ -980,17 +940,17 @@
                                             <TextBlock Text="{Binding Title}" FontSize="11.5" FontWeight="SemiBold"
                                                        Foreground="{DynamicResource Text}"
                                                        TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Text="{Binding Summary}" FontSize="9.5"
+                                            <TextBlock Text="{Binding Summary}" FontSize="11"
                                                        Foreground="{DynamicResource Faint}" Margin="0,2,0,0" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                             <Button Content="恢复" Style="{StaticResource GhostButton}"
-                                                    Padding="10,4" FontSize="10"
+                                                    Padding="10,4" FontSize="11"
                                                     Command="{Binding DataContext.RestoreSnapshotCommand,
                                                               RelativeSource={RelativeSource AncestorType=Window}}"
                                                     CommandParameter="{Binding}" />
-                                            <Button Content="删除" Style="{StaticResource GhostButton}"
-                                                    Padding="10,4" FontSize="10" Margin="6,0,0,0"
+                                            <Button Content="删除" Style="{StaticResource DangerButton}"
+                                                    Padding="10,4" FontSize="11" Margin="6,0,0,0"
                                                     Command="{Binding DataContext.DeleteSnapshotCommand,
                                                               RelativeSource={RelativeSource AncestorType=Window}}"
                                                     CommandParameter="{Binding}" />
@@ -1005,16 +965,17 @@
         </Grid>
         <!-- 账号弹层：窗口内遮罩 + 居中卡片，内容可滚动 -->
         <!-- 原来是贴着账号卡片往下弹的 Popup，内容一多就顶出窗口底部，必须拖窗口才能点到。 -->
-        <Grid Grid.RowSpan="3" Grid.ColumnSpan="2" Panel.ZIndex="999" Background="#66000000"
+        <Grid Grid.RowSpan="3" Grid.ColumnSpan="2" Panel.ZIndex="999" Background="{DynamicResource Scrim}"
               MouseLeftButtonDown="AccountOverlayClicked"
               Visibility="{Binding IsAccountPopupOpen, Converter={StaticResource BoolToVisibility}}">
-            <Border Width="420" MaxHeight="620" VerticalAlignment="Center" HorizontalAlignment="Center"
+            <Border Width="460" MaxHeight="620" VerticalAlignment="Center" HorizontalAlignment="Center"
+                    Effect="{StaticResource FloatingShadow}"
                     Background="{DynamicResource Card}" CornerRadius="10"
                     BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
                     Padding="16,14">
                 <DockPanel>
                     <Grid DockPanel.Dock="Top" Margin="0,0,0,10">
-                        <TextBlock Text="登录账号" FontSize="14" FontWeight="SemiBold"
+                        <TextBlock Text="登录账号" FontSize="17" FontWeight="SemiBold"
                                    Foreground="{DynamicResource Text}" VerticalAlignment="Center" />
                         <Button Content="✕" ToolTip="关闭" AutomationProperties.Name="关闭" HorizontalAlignment="Right" VerticalAlignment="Top"
                                 Style="{StaticResource GhostButton}" Padding="9,1" FontSize="11"
@@ -1043,10 +1004,7 @@
                                                         CornerRadius="15"
                                                         Background="{DynamicResource Primary}">
                                                     <Grid>
-                                                        <TextBlock Text="?" FontSize="12"
-                                                                   Foreground="{DynamicResource OnPrimary}"
-                                                                   HorizontalAlignment="Center"
-                                                                   VerticalAlignment="Center" />
+                                                        <Path Style="{StaticResource LineIcon}" Stroke="{DynamicResource OnPrimary}" Data="M6,5 A4,4 0 1 0 14,5 A4,4 0 1 0 6,5 M2,19 V17 Q2,12 10,12 Q18,12 18,17 V19" />
                                                         <Image Source="{Binding AvatarPng, Converter={StaticResource PngBytesToImage}}"
                                                                Stretch="UniformToFill"
                                                                RenderOptions.BitmapScalingMode="NearestNeighbor"
@@ -1063,7 +1021,7 @@
                                                                    FontWeight="SemiBold"
                                                                    Foreground="{DynamicResource Text}"
                                                                    TextTrimming="CharacterEllipsis" />
-                                                        <TextBlock Text="{Binding TypeLabel}" FontSize="9.5"
+                                                        <TextBlock Text="{Binding TypeLabel}" FontSize="11"
                                                                    Foreground="{DynamicResource Muted}"
                                                                    Margin="0,2,0,0" />
                                                     </StackPanel>
@@ -1072,19 +1030,19 @@
                                                         CornerRadius="6" Padding="6,2" Margin="0,0,6,0"
                                                         VerticalAlignment="Center"
                                                         Visibility="{Binding IsCurrent, Converter={StaticResource BoolToVisibility}}">
-                                                    <TextBlock Text="当前" FontSize="9"
+                                                    <TextBlock Text="当前" FontSize="11"
                                                                Foreground="{DynamicResource Primary}"
                                                                FontWeight="SemiBold" />
                                                 </Border>
                                                 <Button Grid.Column="3" Content="切换"
                                                         Style="{StaticResource GhostButton}"
-                                                        Padding="8,3" FontSize="10"
+                                                        Padding="8,3" FontSize="11"
                                                         Margin="0,0,5,0"
                                                         Click="SwitchAccountButton_Click"
                                                         Visibility="{Binding IsCurrent, Converter={StaticResource InverseBoolToVisibility}}" />
                                                 <Button Grid.Column="4" Content="移除"
                                                         Style="{StaticResource GhostButton}"
-                                                        Padding="8,3" FontSize="10"
+                                                        Padding="8,3" FontSize="11"
                                                         Command="{Binding DataContext.RemoveAccountCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                         CommandParameter="{Binding Account}" />
                                             </Grid>
@@ -1096,7 +1054,7 @@
                             <TextBlock Text="离线登录" FontSize="11.5" FontWeight="SemiBold"
                                        Foreground="{DynamicResource Text}" />
                             <TextBlock Text="名字决定离线 UUID"
-                                       FontSize="9.5" Foreground="{DynamicResource Faint}"
+                                       FontSize="11" Foreground="{DynamicResource Faint}"
                                        Margin="0,3,0,8" TextWrapping="Wrap" />
                             <Border Background="{DynamicResource Surface}"
                                     BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
@@ -1126,7 +1084,7 @@
                                     Padding="8,6" Margin="0,8,0,0"
                                     Visibility="{Binding IsMicrosoftSigningIn, Converter={StaticResource BoolToVisibility}}">
                                 <StackPanel>
-                                    <TextBlock Text="在浏览器里输入这个码" FontSize="9.5"
+                                    <TextBlock Text="在浏览器里输入这个码" FontSize="11"
                                                Foreground="{DynamicResource Muted}" />
 
                                     <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
@@ -1134,15 +1092,15 @@
                                                    FontWeight="Bold" Foreground="{DynamicResource Primary}"
                                                    VerticalAlignment="Center" />
                                         <Button Content="复制" Style="{StaticResource GhostButton}"
-                                                Margin="10,0,0,0" Padding="10,3" FontSize="10"
+                                                Margin="10,0,0,0" Padding="10,3" FontSize="11"
                                                 Command="{Binding CopyDeviceCodeCommand}" />
                                         <Button Content="重新打开网页" Style="{StaticResource GhostButton}"
-                                                Margin="6,0,0,0" Padding="10,3" FontSize="10"
+                                                Margin="6,0,0,0" Padding="10,3" FontSize="11"
                                                 ToolTip="浏览器被关掉或没自动弹出时用"
                                                 Command="{Binding ReopenDeviceCodePageCommand}" />
                                     </StackPanel>
 
-                                    <TextBlock Text="{Binding DeviceCodeHint}" FontSize="9"
+                                    <TextBlock Text="{Binding DeviceCodeHint}" FontSize="11"
                                                Foreground="{DynamicResource Faint}"
                                                Margin="0,4,0,0" TextWrapping="Wrap" />
                                 </StackPanel>
@@ -1150,17 +1108,17 @@
                             <!-- 微软登录的 Azure 应用 ID -->
                             <Border Background="{DynamicResource BorderColor}" Height="1" Margin="0,12,0,10" />
                             <TextBlock Text="微软登录需要 Azure 应用 ID（client id）"
-                                       FontSize="9.5" Foreground="{DynamicResource Faint}"
+                                       FontSize="11" Foreground="{DynamicResource Faint}"
                                        Margin="0,0,0,4" TextWrapping="Wrap" />
                             <Border Background="{DynamicResource Surface}"
                                     BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
                                     CornerRadius="6" Padding="8,5">
                                 <Grid>
-                                    <TextBlock Text="Azure 应用 (客户端) ID" FontSize="10.5" Margin="1,0,0,0"
+                                    <TextBlock Text="Azure 应用 (客户端) ID" FontSize="11" Margin="1,0,0,0"
                                                Foreground="{DynamicResource Faint}" IsHitTestVisible="False"
                                                Visibility="{Binding MicrosoftClientId, Converter={StaticResource EmptyToVisibility}}" />
                                     <TextBox Text="{Binding MicrosoftClientId, UpdateSourceTrigger=PropertyChanged}"
-                                             Background="Transparent" BorderThickness="0" FontSize="10.5"
+                                             Background="Transparent" BorderThickness="0" FontSize="11"
                                              Foreground="{DynamicResource Text}" />
                                 </Grid>
                             </Border>
@@ -1168,17 +1126,17 @@
                             <!-- 外置登录：MUA 联合认证 / Blessing Skin 皮肤站 -->
                             <Border Background="{DynamicResource BorderColor}" Height="1" Margin="0,12,0,10" />
                             <TextBlock Text="外置登录（MUA 联合认证 / 皮肤站）"
-                                       FontSize="9.5" Foreground="{DynamicResource Faint}"
+                                       FontSize="11" Foreground="{DynamicResource Faint}"
                                        Margin="0,0,0,4" TextWrapping="Wrap" />
                             <Border Background="{DynamicResource Surface}"
                                     BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
                                     CornerRadius="6" Padding="8,4">
                                 <Grid>
-                                    <TextBlock Text="认证服务器地址（Yggdrasil）" FontSize="10" Margin="1,0,0,0"
+                                    <TextBlock Text="认证服务器地址（Yggdrasil）" FontSize="11" Margin="1,0,0,0"
                                                Foreground="{DynamicResource Faint}" IsHitTestVisible="False"
                                                Visibility="{Binding ExternalServer, Converter={StaticResource EmptyToVisibility}}" />
                                     <TextBox Text="{Binding ExternalServer, UpdateSourceTrigger=PropertyChanged}"
-                                             Background="Transparent" BorderThickness="0" FontSize="10"
+                                             Background="Transparent" BorderThickness="0" FontSize="11"
                                              Foreground="{DynamicResource Text}" />
                                 </Grid>
                             </Border>
@@ -1186,11 +1144,11 @@
                                     BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
                                     CornerRadius="6" Padding="8,4">
                                 <Grid>
-                                    <TextBlock Text="账号（邮箱或用户名）" FontSize="10.5" Margin="1,0,0,0"
+                                    <TextBlock Text="账号（邮箱或用户名）" FontSize="11" Margin="1,0,0,0"
                                                Foreground="{DynamicResource Faint}" IsHitTestVisible="False"
                                                Visibility="{Binding ExternalUserName, Converter={StaticResource EmptyToVisibility}}" />
                                     <TextBox Text="{Binding ExternalUserName, UpdateSourceTrigger=PropertyChanged}"
-                                             Background="Transparent" BorderThickness="0" FontSize="10.5"
+                                             Background="Transparent" BorderThickness="0" FontSize="11"
                                              Foreground="{DynamicResource Text}" />
                                 </Grid>
                             </Border>
@@ -1198,12 +1156,12 @@
                                     BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
                                     CornerRadius="6" Padding="8,4">
                                 <Grid>
-                                    <TextBlock Text="密码" FontSize="10.5" Margin="1,0,0,0"
+                                    <TextBlock Text="密码" FontSize="11" Margin="1,0,0,0"
                                                Foreground="{DynamicResource Faint}" IsHitTestVisible="False"
                                                Visibility="{Binding ExternalPassword, Converter={StaticResource EmptyToVisibility}}" />
                                     <PasswordBox x:Name="ExternalPasswordBox"
                                                  PasswordChanged="ExternalPasswordChanged"
-                                                 Background="Transparent" BorderThickness="0" FontSize="10.5"
+                                                 Background="Transparent" BorderThickness="0" FontSize="11"
                                                  Foreground="{DynamicResource Text}" />
                                 </Grid>
                             </Border>
@@ -1219,9 +1177,10 @@
 
         <!-- ===== 状态提示（左下角滑入，几秒后自动淡出） ===== -->
         <!-- 邀请链接确认：确认前不启动游戏。 -->
-        <Grid Grid.RowSpan="3" Grid.ColumnSpan="2" Panel.ZIndex="1000" Background="#66000000"
+        <Grid Grid.RowSpan="3" Grid.ColumnSpan="2" Panel.ZIndex="1000" Background="{DynamicResource Scrim}"
               Visibility="{Binding IsInvitePromptOpen, Converter={StaticResource BoolToVisibility}}">
             <Border Width="520" VerticalAlignment="Center" HorizontalAlignment="Center"
+                    Effect="{StaticResource FloatingShadow}"
                     Background="{DynamicResource Card}" CornerRadius="10"
                     BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
                     Padding="22,20">
@@ -1234,14 +1193,14 @@
                                Foreground="{DynamicResource Text}" TextTrimming="CharacterEllipsis" />
                     <Border Background="{DynamicResource Surface}" CornerRadius="7" Padding="10,8" Margin="0,8,0,0">
                         <TextBlock Text="{Binding InviteServerAddress}" FontSize="12"
-                                   FontFamily="Cascadia Mono, Consolas" Foreground="{DynamicResource Text}" />
+                                   FontFamily="{DynamicResource MonoFont}" Foreground="{DynamicResource Text}" />
                     </Border>
                     <Border Background="{DynamicResource AmberBg}" CornerRadius="7" Padding="10,8" Margin="0,10,0,0"
                             Visibility="{Binding InviteRequiresAutoModpack, Converter={StaticResource BoolToVisibility}}">
                         <TextBlock Text="该邀请标记为模组服；如果本机没有对应实例，需要先准备 AutoModpack。"
-                                   FontSize="10.5" Foreground="{DynamicResource Text}" TextWrapping="Wrap" />
+                                   FontSize="11" Foreground="{DynamicResource Text}" TextWrapping="Wrap" />
                     </Border>
-                    <TextBlock Text="{Binding InviteHint}" FontSize="10.5"
+                    <TextBlock Text="{Binding InviteHint}" FontSize="11"
                                Foreground="{DynamicResource Faint}" TextWrapping="Wrap" Margin="0,10,0,0" />
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
                         <Button Content="取消" Style="{StaticResource GhostButton}" Padding="16,7"
@@ -1253,8 +1212,8 @@
             </Border>
         </Grid>
 
-        <Border x:Name="StatusToast" Grid.ColumnSpan="2" HorizontalAlignment="Left" VerticalAlignment="Bottom"
-                Margin="272,0,0,22" Padding="14,9" MaxWidth="560"
+        <Border x:Name="StatusToast" Panel.ZIndex="997" Effect="{StaticResource FloatingShadow}" Grid.RowSpan="3" Grid.ColumnSpan="2" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                Margin="24,0,0,22" Padding="14,9" MaxWidth="560"
                 Background="{DynamicResource Card}" BorderThickness="1"
                 BorderBrush="{DynamicResource BorderColor}" CornerRadius="8"
                 Opacity="0" IsHitTestVisible="False"
@@ -1262,11 +1221,12 @@
             <Border.RenderTransform>
                 <TranslateTransform x:Name="ToastShift" X="-48" />
             </Border.RenderTransform>
-            <StackPanel Orientation="Horizontal">
+            <DockPanel>
                 <Border Width="3" CornerRadius="2" Background="{DynamicResource Primary}" Margin="0,0,10,0" />
                 <TextBlock x:Name="ToastText" TextWrapping="Wrap" FontSize="11"
                            Foreground="{DynamicResource Text}" />
-            </StackPanel>
+            </DockPanel>
         </Border>
     </Grid>
+    </ScrollViewer>
 </Window>

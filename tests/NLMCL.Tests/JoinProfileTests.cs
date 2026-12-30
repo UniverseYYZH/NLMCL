@@ -16,6 +16,190 @@ namespace NLMCL.Tests
     /// <summary>进模组服时，AutoModpack 不可用必须中止，不能“装不上也照常启动”。</summary>
     public class JoinProfileTests
     {
+        private sealed class FirstInstall : IVersionCatalog, IVersionInstaller, IFabricLoaderCatalog
+        {
+            public int Calls;
+            public bool Fail;
+            public const string Folder = "fabric-loader-0.15.0-1.21.1";
+
+            public Task<IReadOnlyList<string>> GetLoaderVersionsAsync(string gameVersion, CancellationToken token)
+                => Task.FromResult<IReadOnlyList<string>>(new[] { "0.15.0" });
+
+            public Task<IReadOnlyList<MinecraftVersion>> GetInstalledAsync(string directory, CancellationToken token)
+                => Task.FromResult<IReadOnlyList<MinecraftVersion>>(
+                    File.Exists(Path.Combine(directory, "versions", Folder, Folder + ".json"))
+                    ? new[] { new MinecraftVersion("1.21.1", Folder, VersionKind.Release, null, hasClientJar: true) }
+                    : Array.Empty<MinecraftVersion>());
+
+            public Task InstallAsync(InstallRequest request, IProgress<InstallProgress> progress, CancellationToken token)
+            {
+                Calls++;
+                if (Fail) throw new System.Net.Http.HttpRequestException("raw network failure");
+                Assert.Equal("1.21.1", request.VersionId);
+                Assert.Equal("fabric", request.Loader);
+                Assert.Equal("0.15.0", request.LoaderVersion);
+                string folder = Path.Combine(request.MinecraftDirectory, "versions", Folder);
+                Directory.CreateDirectory(folder);
+                File.WriteAllText(Path.Combine(folder, Folder + ".json"), "{}");
+                File.WriteAllBytes(Path.Combine(folder, Folder + ".jar"), new byte[1048577]);
+                progress.Report(new InstallProgress("安装完成", 100, 0));
+                return Task.CompletedTask;
+            }
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task First_join_prepares_empty_directory_and_reuses_the_installed_client(bool failFirst)
+        {
+            string root = TestSupport.CreateTemporaryDirectory("nlmcl-first-join-");
+            var paths = new AppPaths(root);
+            Directory.CreateDirectory(Path.Combine(root, "bin"));
+            File.WriteAllText(Path.Combine(root, "bin", "java.exe"), "");
+            var install = new FirstInstall { Fail = failFirst };
+            var launcher = new CountingLauncher();
+            var vm = TestSupport.CreateMain(install, paths, javaLocator: new FixedJavaLocator(root),
+                launcher: launcher, profilePicker: new ServerProfilePicker(new FixedResolver(), new OnlinePinger(), TimeSpan.FromSeconds(1)),
+                versionInstaller: install, fabricCatalog: install, resourceCatalog: new MatchingAutoModpackCatalog(),
+                fileDownloader: new WritingAutoModpackDownloader());
+            var profile = new ServerProfile("pokemon", "宝可梦", "1.21.1")
+            {
+                Mode = ServerProfileMode.Modded, Loader = "fabric", AutoModpackVersion = "4.0.6"
+            };
+            profile.Addresses.Add("example.com");
+            Assert.Empty(vm.Versions);
+            if (failFirst)
+            {
+                await vm.JoinProfileModdedAsync(profile);
+                Assert.False(vm.IsJoiningProfile);
+                Assert.Contains("重试", vm.StatusText);
+                Assert.DoesNotContain("raw network failure", vm.StatusText);
+                Assert.Equal(0, launcher.Calls);
+                install.Fail = false;
+            }
+            await vm.JoinProfileModdedAsync(profile);
+            Assert.True(launcher.Calls == 1, vm.StatusText);
+            Assert.Equal(FirstInstall.Folder, launcher.LastRequest?.VersionId);
+            Assert.Equal("example.com:25565", launcher.LastRequest?.ServerAddress);
+            Assert.True(File.Exists(Path.Combine(paths.DefaultMinecraftDirectory, "versions", FirstInstall.Folder,
+                "mods", "automodpack-4.0.6.jar")));
+            Assert.False(vm.IsJoiningProfile);
+            await vm.JoinProfileModdedAsync(profile);
+            Assert.Equal(failFirst ? 2 : 1, install.Calls);
+        }
+
+        private sealed class PausingSettings : IInstanceSettingsStore
+        {
+            public readonly Dictionary<string, int> Memory = new Dictionary<string, int>();
+            public readonly List<(string Directory, string Folder)> Saves = new();
+            public readonly TaskCompletionSource<bool> Entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            public readonly TaskCompletionSource<bool> Release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            public (string Directory, string Folder)? ProfileLoad;
+            public Func<bool> Prepared = () => false;
+            public string PauseAt = "";
+
+            public bool Exists(string directory, string folder) => Memory.ContainsKey(directory);
+
+            public async Task<InstanceSettings> LoadAsync(string directory, string folder, CancellationToken token)
+            {
+                var settings = new InstanceSettings { MemoryMb = Memory[directory] };
+                // 刷新自动选中实例也会读设置，只暂停 AutoModpack 准备后的档案读取。
+                if (Prepared() && ProfileLoad == null)
+                {
+                    ProfileLoad = (directory, folder);
+                    if (PauseAt == "load")
+                    {
+                        Entered.TrySetResult(true);
+                        await Release.Task;
+                    }
+                }
+                return settings;
+            }
+
+            public async Task SaveAsync(string directory, string folder, InstanceSettings settings, CancellationToken token)
+            {
+                Saves.Add((directory, folder));
+                if (PauseAt == "save")
+                {
+                    Entered.TrySetResult(true);
+                    await Release.Task;
+                }
+                Memory[directory] = settings.MemoryMb;
+            }
+        }
+
+        [Theory]
+        [InlineData("load", true)]
+        [InlineData("save", true)]
+        [InlineData("save", false)]
+        public async Task Modded_join_binds_settings_to_original_directory(string pauseAt, bool switchDirectory)
+        {
+            string root = TestSupport.CreateTemporaryDirectory("nlmcl-join-settings-");
+            try
+            {
+                var paths = new AppPaths(root, portable: true);
+                string a = Path.Combine(root, "A");
+                string b = Path.Combine(root, "B");
+                const string folder = FirstInstall.Folder;
+                foreach (string directory in new[] { a, b })
+                    Directory.CreateDirectory(Path.Combine(directory, "versions", folder));
+                Directory.CreateDirectory(Path.Combine(root, "bin"));
+                File.WriteAllText(Path.Combine(root, "bin", "java.exe"), "");
+
+                var launcher = new CountingLauncher();
+                var downloader = new WritingAutoModpackDownloader();
+                var settings = new PausingSettings
+                {
+                    PauseAt = pauseAt, Prepared = () => downloader.Calls > 0,
+                    Memory = { [a] = 2048, [b] = 3072 }
+                };
+                var vm = new MainViewModel(new FixedCatalog(), paths, TestSupport.CreateDownload(paths),
+                    TestSupport.CreateConsole(paths), launcher, new FixedJavaLocator(root),
+                    new TestSupport.MemoryAccountStore(), new TestSupport.NoopAuthenticator(), settings,
+                    new TestSupport.FakeNetwork(), new TestSupport.FakeClipboard(), new TestSupport.FakeFolderPicker(),
+                    new TestSupport.FakeAppSettings(),
+                    profilePicker: new ServerProfilePicker(new FixedResolver(), new OnlinePinger(), TimeSpan.FromSeconds(1)),
+                    resourceCatalog: new MatchingAutoModpackCatalog(), fileDownloader: downloader);
+                vm.GameDirectories.Add(a);
+                vm.GameDirectories.Add(b);
+                vm.SelectedGameDirectory = a;
+                var profile = new ServerProfile("pokemon", "宝可梦", "1.21.1")
+                {
+                    Mode = ServerProfileMode.Modded, Loader = "fabric", LoaderVersion = "0.15.0",
+                    AutoModpackVersion = "4.0.6", MemoryMb = 6144
+                };
+                profile.Addresses.Add("example.com");
+
+                Task join = vm.JoinProfileModdedAsync(profile);
+                Assert.True(await Task.WhenAny(settings.Entered.Task, join) == settings.Entered.Task, vm.StatusText);
+                Assert.Equal((a, folder), settings.ProfileLoad);
+                if (pauseAt == "save")
+                    Assert.Equal((a, folder), Assert.Single(settings.Saves));
+                if (switchDirectory)
+                    vm.SelectedGameDirectory = b;
+                settings.Release.SetResult(true);
+                await join;
+
+                Assert.False(vm.IsJoiningProfile);
+                Assert.Multiple(
+                    () => Assert.Equal(3072, settings.Memory[b]),
+                    () => Assert.Equal(pauseAt == "load" ? 2048 : profile.MemoryMb, settings.Memory[a]),
+                    () => Assert.Equal(switchDirectory ? 0 : 1, launcher.Calls),
+                    () => Assert.Equal(pauseAt == "load" ? 0 : 1, settings.Saves.Count));
+                if (switchDirectory)
+                {
+                    Assert.Contains("游戏目录已切换", vm.StatusText);
+                    Assert.Equal(b, vm.CurrentGameDirectory);
+                }
+                else
+                    Assert.Equal(a, launcher.LastRequest!.MinecraftDirectory);
+            }
+            finally
+            {
+                Directory.Delete(root, true);
+            }
+        }
+
         private sealed class FixedCatalog : IVersionCatalog
         {
             public Task<IReadOnlyList<MinecraftVersion>> GetInstalledAsync(

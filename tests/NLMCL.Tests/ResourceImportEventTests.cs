@@ -35,7 +35,7 @@ namespace NLMCL.Tests
 
             await resource.ImportModpackAsync();
 
-            Assert.Equal("Imported-Pack", raised);
+            Assert.Equal(Path.Combine(minecraft, "versions", "Imported-Pack"), raised);
             Assert.Contains("已创建实例", resource.StatusText);
         }
 

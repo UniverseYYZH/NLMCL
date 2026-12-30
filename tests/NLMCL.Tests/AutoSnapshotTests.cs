@@ -68,7 +68,7 @@ namespace NLMCL.Tests
         {
             return new SnapshotInfo(
                 id, "1.20.1", "1.20.1", note,
-                DateTimeOffset.Now.AddMinutes(-minutes), 1024, 1, Array.Empty<string>());
+                DateTimeOffset.Now.AddMinutes(-minutes), 1024, 1, Array.Empty<string>(), @"C:\Temp\roaming\.minecraft");
         }
 
         private sealed class FakeSnapshotService : ISnapshotService
@@ -94,7 +94,7 @@ namespace NLMCL.Tests
 
                 SnapshotInfo info = new SnapshotInfo(
                     "auto-new", versionFolder, versionFolder, note,
-                    DateTimeOffset.Now, 1024, 1, Array.Empty<string>());
+                    DateTimeOffset.Now, 1024, 1, Array.Empty<string>(), minecraftDirectory);
                 Items.Add(info);
                 return Task.FromResult(info);
             }

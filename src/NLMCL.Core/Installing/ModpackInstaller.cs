@@ -200,7 +200,7 @@ namespace NLMCL.Core.Installing
             (long? curseForgeProjectId, long? curseForgeFileId) =
                 await ResolveCurseForgeIdsAsync(mrpackPath, index, cancellationToken)
                     .ConfigureAwait(false);
-            string staging = instanceDirectory + ".nlmcl-staging-" + Guid.NewGuid().ToString("N");
+            string staging = CreateSwapPath(instanceDirectory, StagingPrefix);
 
             progress?.Report(new InstallProgress("复制现有实例到临时目录", 20, 0));
 
@@ -231,6 +231,7 @@ namespace NLMCL.Core.Installing
                     curseForgeMods);
 
                 // 只删旧整合包清单里的 mod；玩家自己加的 mod 不在 old.ModFiles 中，原样保留。
+                string modsRoot = Path.GetFullPath(Path.Combine(staging, "mods")) + Path.DirectorySeparatorChar;
                 foreach (string relative in previous.ModFiles)
                 {
                     if (next.ModFiles.Contains(relative, StringComparer.OrdinalIgnoreCase))
@@ -238,9 +239,8 @@ namespace NLMCL.Core.Installing
                         continue;
                     }
 
-                    string stale = SafeCombine(staging, relative);
-
-                    if (File.Exists(stale))
+                    string? stale = ResolveOldModPath(staging, modsRoot, relative);
+                    if (stale != null && File.Exists(stale))
                     {
                         File.Delete(stale);
                     }
@@ -254,7 +254,7 @@ namespace NLMCL.Core.Installing
 
                 ModpackManifestStore.Write(staging, next);
 
-                string oldDirectory = instanceDirectory + ".nlmcl-old-" + Guid.NewGuid().ToString("N");
+                string oldDirectory = CreateSwapPath(instanceDirectory, OldPrefix);
                 Directory.Move(instanceDirectory, oldDirectory);
 
                 try
@@ -415,6 +415,32 @@ namespace NLMCL.Core.Installing
                 .Where(path => path.StartsWith("mods/", StringComparison.OrdinalIgnoreCase))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
+        }
+
+        // 旧清单可能含有无效路径。清理时只解析路径，不创建目录。
+        private static string? ResolveOldModPath(string staging, string modsRoot, string? relative)
+        {
+            if (string.IsNullOrWhiteSpace(relative))
+            {
+                return null;
+            }
+
+            try
+            {
+                string path = relative!.Replace('/', Path.DirectorySeparatorChar);
+                if (Path.IsPathRooted(path) || path.IndexOfAny(new[] { ':', '*', '?' }) >= 0)
+                {
+                    return null;
+                }
+
+                string full = Path.GetFullPath(Path.Combine(staging, path));
+                return full.StartsWith(modsRoot, StringComparison.OrdinalIgnoreCase) ? full : null;
+            }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or IOException
+                or System.Security.SecurityException)
+            {
+                return null;
+            }
         }
 
         private static void CopyDirectory(string source, string destination)
@@ -1241,12 +1267,43 @@ namespace NLMCL.Core.Installing
             return combined;
         }
 
-        /// <summary>
-        /// 恢复更新过程中被中断的目录交换。
-        /// 旧实现先 <c>instance → .nlmcl-old-*</c>，再把 staging 移到 instance；
-        /// 如果进程在两次 Move 之间退出，实例目录会消失。启动扫描前调用本方法：
-        /// 实例缺失时把最新的 old 移回，否则清理残留 old/staging。
-        /// </summary>
+        // Sanitize 不会生成以 ~ 开头的实例名。旧后缀格式与合法实例名有歧义，不能自动处理。
+        private const string StagingPrefix = "~.nlmcl-staging-";
+        private const string OldPrefix = "~.nlmcl-old-";
+
+        private static string CreateSwapPath(string instanceDirectory, string prefix)
+        {
+            var instance = new DirectoryInfo(instanceDirectory);
+            return Path.Combine(instance.Parent!.FullName, prefix + Guid.NewGuid().ToString("N") + "-" + instance.Name);
+        }
+
+        private static string? ReadSwapInstanceName(string directory, string prefix)
+        {
+            string name = Path.GetFileName(directory);
+            int separator = prefix.Length + 32;
+            if (!name.StartsWith(prefix, StringComparison.Ordinal)
+                || name.Length <= separator + 1 || name[separator] != '-')
+            {
+                return null;
+            }
+
+            string token = name.Substring(prefix.Length, 32);
+            if (!Guid.TryParseExact(token, "N", out Guid id) || id.ToString("N") != token)
+            {
+                return null;
+            }
+
+            string original = name.Substring(separator + 1);
+            // Windows 会将末尾的点和空格归一化，不能让恢复目标指向其他目录。
+            if (original.TrimEnd(' ', '.') != original || original.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+            {
+                return null;
+            }
+
+            return original;
+        }
+
+        /// <summary>扫描前恢复中断的目录交换；实例缺失时移回最新的 old，否则清理残留。</summary>
         public static int RecoverInterruptedUpdates(string versionsDirectory)
         {
             if (string.IsNullOrWhiteSpace(versionsDirectory) || !Directory.Exists(versionsDirectory))
@@ -1258,25 +1315,28 @@ namespace NLMCL.Core.Installing
             try
             {
                 foreach (string staging in Directory.GetDirectories(
-                    versionsDirectory, "*.nlmcl-staging-*", SearchOption.TopDirectoryOnly))
+                    versionsDirectory, StagingPrefix + "*", SearchOption.TopDirectoryOnly))
                 {
-                    TryDeleteDirectory(staging);
+                    if (ReadSwapInstanceName(staging, StagingPrefix) != null)
+                    {
+                        TryDeleteDirectory(staging);
+                    }
                 }
 
                 string[] olds = Directory.GetDirectories(
-                    versionsDirectory, "*.nlmcl-old-*", SearchOption.TopDirectoryOnly)
+                    versionsDirectory, OldPrefix + "*", SearchOption.TopDirectoryOnly)
                     .OrderByDescending(path => Directory.GetLastWriteTimeUtc(path))
                     .ToArray();
 
                 foreach (string oldDirectory in olds)
                 {
-                    int marker = oldDirectory.IndexOf(".nlmcl-old-", StringComparison.Ordinal);
-                    if (marker <= 0)
+                    string? instanceName = ReadSwapInstanceName(oldDirectory, OldPrefix);
+                    if (instanceName == null)
                     {
                         continue;
                     }
 
-                    string instanceDirectory = oldDirectory.Substring(0, marker);
+                    string instanceDirectory = Path.Combine(versionsDirectory, instanceName);
                     if (!Directory.Exists(instanceDirectory))
                     {
                         Directory.Move(oldDirectory, instanceDirectory);

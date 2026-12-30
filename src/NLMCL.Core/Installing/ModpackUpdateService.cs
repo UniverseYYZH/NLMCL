@@ -341,8 +341,20 @@ namespace NLMCL.Core.Installing
         {
             try
             {
+                string prefix = instanceName + "-";
+                const string timestampFormat = "yyyyMMdd-HHmmss";
+                const string extension = ".zip";
                 List<string> files = Directory
-                    .EnumerateFiles(root, instanceName + "-*.zip", SearchOption.TopDirectoryOnly)
+                    .EnumerateFiles(root, prefix + "*" + extension, SearchOption.TopDirectoryOnly)
+                    .Where(path =>
+                    {
+                        string name = Path.GetFileName(path);
+                        return name.Length == prefix.Length + timestampFormat.Length + extension.Length
+                            && name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+                            && name.EndsWith(extension, StringComparison.OrdinalIgnoreCase)
+                            && DateTime.TryParseExact(name.Substring(prefix.Length, timestampFormat.Length),
+                                timestampFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
+                    })
                     .Where(path => !string.Equals(
                         Path.GetFullPath(path), Path.GetFullPath(current), StringComparison.OrdinalIgnoreCase))
                     .OrderByDescending(File.GetLastWriteTimeUtc)

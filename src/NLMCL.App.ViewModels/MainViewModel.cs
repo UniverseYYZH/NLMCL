@@ -16,6 +16,7 @@ using NLMCL.Core.Networking;
 using NLMCL.Core.Servers;
 using NLMCL.Core.Settings;
 using NLMCL.Core.Maintenance;
+using NLMCL.Core.Versions;
 using System.Diagnostics;
 
 namespace NLMCL.App.ViewModels
@@ -233,6 +234,7 @@ namespace NLMCL.App.ViewModels
             _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             _launcher = launcher ?? throw new ArgumentNullException(nameof(launcher));
             _javaLocator = javaLocator ?? throw new ArgumentNullException(nameof(javaLocator));
+            _javaInstaller = javaInstaller;
 
             _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
             _microsoft = microsoft ?? throw new ArgumentNullException(nameof(microsoft));
@@ -335,6 +337,7 @@ namespace NLMCL.App.ViewModels
 
             if (_resource != null)
             {
+                _resource.ModpackImportStarted += () => _selectionBeforeImport = SelectedVersion?.InstancePath;
                 _resource.ModpackImported += OnModpackImported;
             }
 
@@ -377,6 +380,27 @@ namespace NLMCL.App.ViewModels
         /// </summary>
         partial void OnCurrentGameDirectoryChanged(string value)
         {
+            // 跨目录点选时，SelectVersion 会在切换目录后设置新选择。这里只取消旧实例。
+            if (SelectedVersion is VersionItem previous
+                && !string.Equals(previous.GameDirectory, value, StringComparison.OrdinalIgnoreCase))
+            {
+                previous.IsSelected = false;
+                SelectedVersion = null;
+                HasSelection = false;
+                Console.VersionId = string.Empty;
+                CancelProxyPreflightDebounce();
+                _ = RefreshLaunchPreflightAsync();
+                NotifyMultiInstanceStateChanged();
+
+                _availableModpackUpdate = null;
+                _lastModpackBackup = null;
+                _lastModpackBackupInstancePath = null;
+                ModpackUpdateMessage = string.Empty;
+                OnPropertyChanged(nameof(HasModpackUpdateAvailable));
+                OnPropertyChanged(nameof(CanApplyModpackUpdate));
+                OnPropertyChanged(nameof(HasModpackBackup));
+            }
+
             Console.GameDirectory = value;
             Download.TargetDirectory = value;
             OnPropertyChanged(nameof(GameDirectoryStatusText));
@@ -406,6 +430,12 @@ namespace NLMCL.App.ViewModels
             {
                 Console.VersionId = value.FolderName;
             }
+            Snapshots.Clear();
+            RefreshSnapshotTotals();
+            if (IsSnapshotPanelOpen || IsSnapshotSection || IsWorldSection)
+                SelectionSnapshotRefresh = ReloadSnapshotsAsync();
+            else
+                Interlocked.Increment(ref _snapshotLoadGeneration);
         }
 
         private void OnDownloadInstallCompleted(object? sender, EventArgs e)
@@ -414,17 +444,13 @@ namespace NLMCL.App.ViewModels
             _ = RefreshAsync();
         }
 
-        private void OnModpackImported(object? sender, string versionId)
-        {
-            // 导入页使用的可能是另一个 .minecraft；完成后必须重扫当前目录并选中新实例，
-            // 否则世界库还停在导入前的版本列表。
-            _ = RefreshAndSelectModpackAsync(versionId);
-        }
+        private string? _selectionBeforeImport;
 
-        private async Task RefreshAndSelectModpackAsync(string versionId)
+        private void OnModpackImported(object? sender, string instancePath)
         {
-            await RefreshAsync().ConfigureAwait(true);
-            SelectVersionByName(versionId);
+            string directory = Path.GetDirectoryName(Path.GetDirectoryName(instancePath)!)!;
+            string? source = _selectionBeforeImport;
+            _ = RefreshCoreAsync(instancePath, () => SelectionMatches(directory, source));
         }
 
         public string ProductName => "NLMCL";
@@ -673,6 +699,12 @@ namespace NLMCL.App.ViewModels
         /// <summary>当前版本的快照列表（按时间倒序）。</summary>
         public System.Collections.ObjectModel.ObservableCollection<SnapshotInfo> Snapshots { get; }
             = new System.Collections.ObjectModel.ObservableCollection<SnapshotInfo>();
+
+        public System.Collections.ObjectModel.ObservableCollection<SnapshotInfo> LegacySnapshots { get; }
+            = new System.Collections.ObjectModel.ObservableCollection<SnapshotInfo>();
+
+        private long _snapshotLoadGeneration;
+        internal Task SelectionSnapshotRefresh { get; private set; } = Task.CompletedTask;
 
 
         /// <summary>登录状态文案。</summary>
@@ -2483,21 +2515,28 @@ namespace NLMCL.App.ViewModels
                 return;
             }
 
-            IsJoiningProfile = true;
+            if (string.IsNullOrWhiteSpace(CurrentGameDirectory))
+            {
+                StatusText = "请先在「设置」选择游戏目录，再点自动准备。";
+                return;
+            }
 
+            string directory = NormalizeDirectory(CurrentGameDirectory);
+            string step = "准备游戏目录";
+            IsJoiningProfile = true;
             try
             {
-                try
-                {
-                    StatusText = "正在挑选入口：" + string.Join(" / ", profile.Addresses) + " …";
-
-                    ProfileEndpoint chosen = await _profilePicker
-                        .PickAsync(profile, CancellationToken.None).ConfigureAwait(true);
+                Directory.CreateDirectory(directory);
+                EnsureCurrentDirectoryInList();
+                step = "连接服务器";
+                StatusText = "正在挑选入口：" + string.Join(" / ", profile.Addresses) + " …";
+                ProfileEndpoint chosen = await _profilePicker
+                    .PickAsync(profile, CancellationToken.None).ConfigureAwait(true);
 
                 JoinTrace("挑入口结果：" + chosen.Endpoint + " 在线=" + chosen.Online + " 错误=" + (chosen.Error ?? "-"));
                 if (!chosen.Online)
                 {
-                    StatusText = "服务器连不上：" + profile.Name + "（" + (chosen.Error ?? "超时") + "）";
+                    StatusText = "服务器连不上：" + profile.Name + "。请检查网络或稍后重试。";
                     return;
                 }
 
@@ -2526,7 +2565,7 @@ namespace NLMCL.App.ViewModels
                         JoinTrace("纯净分支：开始安装 " + profile.Minecraft + " 原版");
                         StatusText = "安装 " + profile.Minecraft + " 原版 …";
 
-                        Progress<InstallProgress> vanillaProgress = new Progress<InstallProgress>(
+                        using var vanillaProgress = new UiInstallProgress(
                             p => StatusText = p.Stage + " " + p.Percent.ToString("0", CultureInfo.InvariantCulture) + "%");
 
                         await _versionInstaller.InstallAsync(
@@ -2558,63 +2597,60 @@ namespace NLMCL.App.ViewModels
                     JoinTrace("纯净分支：启动 " + vanillaInstance.FolderName + " → " + target);
                     await LaunchCoreAsync(target, fromJoin: true).ConfigureAwait(true);
 
-                RefreshJoinChecks();
+                    RefreshJoinChecks();
                     return;
                 }
 
-                // Fabric 安装必须带版本号（不传会抛「必须指定加载器版本」）。
-                // 档案里没写就查 Fabric meta 的推荐版本，并记回档案。
-                string? loaderVersion = string.IsNullOrWhiteSpace(profile.LoaderVersion)
-                    ? null
-                    : profile.LoaderVersion;
-
-                if (loaderVersion == null
-                    && _fabricCatalog != null
-                    && string.Equals(profile.Loader, "fabric", StringComparison.OrdinalIgnoreCase))
+                step = "检查本地实例";
+                await RefreshAsync().ConfigureAwait(true);
+                VersionItem? instance = FindProfileInstance(profile);
+                if ((instance == null || instance.HasWarning) && _versionInstaller != null)
                 {
-                    JoinTrace("模组分支：查询 Fabric 加载器版本 " + profile.Minecraft);
-                    StatusText = "查询 Fabric 加载器版本 …";
-
-                    var loaderVersions = await _fabricCatalog
-                        .GetLoaderVersionsAsync(profile.Minecraft, CancellationToken.None).ConfigureAwait(true);
-
-                    loaderVersion = loaderVersions.FirstOrDefault();
-
-                    if (string.IsNullOrWhiteSpace(loaderVersion))
+                    if (string.IsNullOrWhiteSpace(profile.LoaderVersion)
+                        && string.Equals(profile.Loader, "fabric", StringComparison.OrdinalIgnoreCase))
                     {
-                        StatusText = "拿不到 " + profile.Minecraft + " 的 Fabric 加载器版本";
-                        return;
+                        step = "查询 Fabric 加载器版本";
+                        StatusText = step + "…";
+                        if (_fabricCatalog == null)
+                        {
+                            StatusText = "Fabric 版本服务未就绪，请重启启动器后重试。";
+                            return;
+                        }
+
+                        var loaders = await _fabricCatalog.GetLoaderVersionsAsync(profile.Minecraft, CancellationToken.None)
+                            .ConfigureAwait(true);
+                        string? loader = loaders.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
+                        if (loader == null)
+                        {
+                            StatusText = "没有找到适配 " + profile.Minecraft + " 的 Fabric，请检查网络或下载源后重试。";
+                            return;
+                        }
+                        profile.LoaderVersion = loader;
                     }
 
-                    profile.LoaderVersion = loaderVersion!;
-                }
-
-
-                if (_versionInstaller != null)
-                {
-                    JoinTrace("模组分支：开始安装 " + profile.Minecraft + " " + profile.Loader + " " + (loaderVersion ?? ""));
-                    StatusText = "安装 " + profile.Minecraft + " " + profile.Loader + " " + (loaderVersion ?? string.Empty) + " …";
-
-                    Progress<InstallProgress> progress = new Progress<InstallProgress>(
-                        p => StatusText = p.Stage + " " + p.Percent.ToString("0", CultureInfo.InvariantCulture) + "%");
-
-                    await _versionInstaller.InstallAsync(
-                        new InstallRequest(CurrentGameDirectory, profile.Minecraft)
+                    step = "安装 " + profile.Minecraft + " " + profile.Loader;
+                    StatusText = step + "…";
+                    using (var progress = new UiInstallProgress(p =>
+                        StatusText = p.Stage + " " + p.Percent.ToString("0", CultureInfo.InvariantCulture) + "%"))
+                    {
+                        await _versionInstaller.InstallAsync(new InstallRequest(directory, profile.Minecraft)
                         {
                             Loader = string.IsNullOrWhiteSpace(profile.Loader) ? null : profile.Loader,
-                            LoaderVersion = loaderVersion
-                        },
-                        progress,
-                        CancellationToken.None).ConfigureAwait(true);
+                            LoaderVersion = profile.LoaderVersion
+                        }, progress, CancellationToken.None).ConfigureAwait(true);
+                    }
+                    await RefreshAsync().ConfigureAwait(true);
+                    instance = FindProfileInstance(profile);
                 }
 
-                await RefreshAsync().ConfigureAwait(true);
-
-                VersionItem? instance = FindProfileInstance(profile);
-
+                if (!string.Equals(directory, CurrentGameDirectory, StringComparison.OrdinalIgnoreCase))
+                {
+                    StatusText = "游戏目录已切换，请在目标目录重新点击自动准备。";
+                    return;
+                }
                 if (instance == null)
                 {
-                    StatusText = "安装完成，但没找到对应实例；请到「世界库」手动选一个后重试";
+                    StatusText = "找不到 " + profile.Minecraft + " " + profile.Loader + " 实例，请到「世界库」刷新或在「下载中心」安装后重试。";
                     return;
                 }
 
@@ -2625,32 +2661,49 @@ namespace NLMCL.App.ViewModels
                     return;
                 }
 
+                bool CanContinueJoin()
+                {
+                    if (!string.Equals(directory, NormalizeDirectory(CurrentGameDirectory), StringComparison.OrdinalIgnoreCase))
+                    {
+                        StatusText = "游戏目录已切换，请在目标目录重新点击自动准备。";
+                        return false;
+                    }
+                    if (IsLaunching)
+                    {
+                        StatusText = "游戏已开始启动，已停止进服准备。";
+                        return false;
+                    }
+                    return true;
+                }
+
+                step = "准备 AutoModpack";
                 await EnsureAutoModpackAsync(profile, instance).ConfigureAwait(true);
+                if (!CanContinueJoin()) return;
+                step = "启动游戏";
 
                 // 大型整合包给 2048 MB 会频繁 GC（表现为"一卡一卡"），按档案建议值写实例设置。
                 if (profile.MemoryMb > 0 && _instanceSettings != null)
                 {
                     InstanceSettings currentSettings = await _instanceSettings
-                        .LoadAsync(CurrentGameDirectory, instance.FolderName, CancellationToken.None)
+                        .LoadAsync(directory, instance.FolderName, CancellationToken.None)
                         .ConfigureAwait(true);
+
+                    if (!CanContinueJoin()) return;
 
                     if (currentSettings.MemoryMb != profile.MemoryMb)
                     {
                         currentSettings.MemoryMb = profile.MemoryMb;
 
                         await _instanceSettings
-                            .SaveAsync(CurrentGameDirectory, instance.FolderName, currentSettings, CancellationToken.None)
+                            .SaveAsync(directory, instance.FolderName, currentSettings, CancellationToken.None)
                             .ConfigureAwait(true);
+
+                        if (!CanContinueJoin()) return;
                     }
                 }
 
-                if (IsLaunching)
-                {
-                    StatusText = "游戏已开始启动，已停止进服准备。";
-                    return;
-                }
-
                 await SelectVersionForLaunchAsync(instance).ConfigureAwait(true);
+                if (!CanContinueJoin()) return;
 
                 JoinTrace("模组分支：启动 " + instance.FolderName + " → " + target);
                 StatusText = "启动 " + instance.Name + " 并连接 " + target + " …";
@@ -2662,8 +2715,12 @@ namespace NLMCL.App.ViewModels
             catch (Exception ex)
             {
                 JoinTrace("进服失败：" + ex.GetType().Name + " " + ex.Message);
-                StatusText = "进模组服失败：" + ex.Message;
-            }
+                string help = step == "准备游戏目录" || ex is UnauthorizedAccessException
+                    ? "请到「设置」选择可写的游戏目录后重试。"
+                    : step == "准备 AutoModpack" && ex is InvalidOperationException && ex.Message.Contains("AutoModpack")
+                        ? ex.Message
+                        : "请检查网络、下载源和磁盘空间后重试。";
+                StatusText = "进模组服失败：" + step + "未完成。" + help;
             }
             finally
             {
@@ -2682,6 +2739,10 @@ namespace NLMCL.App.ViewModels
 
             foreach (VersionItem item in Versions)
             {
+                if (!string.Equals(item.GameDirectory, CurrentGameDirectory, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
                 // 版本目录命名约定是 <加载器>-<加载器版本>-<MC 版本>；
                 // 不能用 Contains，否则 1.21.1 会命中 1.21.10。
                 if (MatchesProfileVersion(item, profile)
@@ -2810,22 +2871,8 @@ namespace NLMCL.App.ViewModels
             string part = target + ".part";
             StatusText = "下载 AutoModpack " + downloadLabel + " … 0%";
 
-            bool downloading = true;
-            var downloadProgress = new Progress<double>(value =>
-            {
-                if (!downloading)
-                {
-                    return;
-                }
-
-                int percent = (int)Math.Round(Math.Min(1, Math.Max(0, value)) * 100);
-                if (percent < 100 && percent % 10 != 0)
-                {
-                    return;
-                }
-
-                StatusText = "下载 AutoModpack " + downloadLabel + " … " + percent + "%";
-            });
+            using var downloadProgress = new UiInstallProgress(value =>
+                StatusText = "下载 AutoModpack " + downloadLabel + " … " + value.Percent.ToString("0") + "%");
 
             try
             {
@@ -2859,11 +2906,7 @@ namespace NLMCL.App.ViewModels
                 TryDeleteFile(part);
                 throw;
             }
-            finally
-            {
-                // Progress<T> 的回调可能比下载任务晚一步排队；完成后不再让 100% 覆盖后续状态。
-                downloading = false;
-            }
+
 
             // 同目录里如果还留着别的 automodpack 版本（例如上次误装的 v5），一并删掉，
             // 否则两个 AutoModpack 同时加载会冲突。
@@ -3372,12 +3415,7 @@ namespace NLMCL.App.ViewModels
             // 否则「Mod 管理」看到的目录和游戏实际读取的目录会对不上。
             string modsDirectory = Path.Combine(
                 ResolveGameDirectory(_instancePaths, minecraft, folder), "mods");
-            string loader = folder.IndexOf("fabric", StringComparison.OrdinalIgnoreCase) >= 0 ? "fabric"
-                : folder.IndexOf("forge", StringComparison.OrdinalIgnoreCase) >= 0 ? "forge"
-                : folder.IndexOf("neoforge", StringComparison.OrdinalIgnoreCase) >= 0 ? "neoforge"
-                : string.Empty;
-
-            _mods.SetInstance(modsDirectory, folder, SelectedVersion.BasedOn ?? string.Empty, loader);
+            _mods.SetInstance(modsDirectory, folder, SelectedVersion.MinecraftVersion, SelectedVersion.LoaderHint);
         }
         /// <summary>载入常用服务器（首次运行会写入「方块宁理」三条线路）。</summary>
         private async Task LoadServersAsync()
@@ -4112,14 +4150,20 @@ namespace NLMCL.App.ViewModels
             }
         }
 
-        /// <summary>打开快照面板，并加载当前版本的快照列表。</summary>
-        [RelayCommand]
         /// <summary>启动前自动快照；失败不阻止启动。</summary>
-        internal async Task CreateAutoSnapshotAsync()
+        [RelayCommand]
+        internal Task CreateAutoSnapshotAsync()
         {
-            if (!AutoSnapshotBeforeLaunch
+            return SelectedVersion == null ? Task.CompletedTask :
+                CreateAutoSnapshotForTargetAsync(CurrentGameDirectory, SelectedVersion.FolderName, AutoSnapshotBeforeLaunch);
+        }
+
+        private async Task CreateAutoSnapshotForTargetAsync(
+            string gameDirectory, string folderName, bool enabled)
+        {
+            if (!enabled
                 || _snapshotService == null
-                || SelectedVersion == null)
+                || string.IsNullOrWhiteSpace(folderName))
             {
                 return;
             }
@@ -4129,8 +4173,8 @@ namespace NLMCL.App.ViewModels
                 StatusText = "正在创建启动前自动快照…";
 
                 await _snapshotService.CreateAsync(
-                    CurrentGameDirectory,
-                    SelectedVersion.FolderName,
+                    gameDirectory,
+                    folderName,
                     "[自动] 启动前",
                     CancellationToken.None).ConfigureAwait(true);
 
@@ -4140,7 +4184,7 @@ namespace NLMCL.App.ViewModels
                     .ConfigureAwait(true);
 
                 foreach (SnapshotInfo old in all
-                    .Where(item => item.FolderName == SelectedVersion.FolderName
+                    .Where(item => item.BelongsTo(gameDirectory, folderName)
                         && item.Note.StartsWith("[自动]", StringComparison.Ordinal))
                     .OrderByDescending(item => item.CreatedAt)
                     .Skip(keep))
@@ -4216,11 +4260,14 @@ namespace NLMCL.App.ViewModels
             }
         }
 
+        private bool IsCurrentSnapshot(SnapshotInfo snapshot) =>
+            SelectedVersion != null && snapshot.BelongsTo(CurrentGameDirectory, SelectedVersion.FolderName);
+
         /// <summary>回滚到某个快照（服务内部会先自动备份当前状态）。</summary>
         [RelayCommand]
         public async Task RestoreSnapshotAsync(SnapshotInfo? snapshot)
         {
-            if (_snapshotService == null || snapshot == null || SelectedVersion == null)
+            if (_snapshotService == null || snapshot == null || !IsCurrentSnapshot(snapshot))
             {
                 return;
             }
@@ -4240,6 +4287,7 @@ namespace NLMCL.App.ViewModels
 
             try
             {
+                if (!IsCurrentSnapshot(snapshot)) return;
                 await _snapshotService
                     .RestoreAsync(snapshot, CurrentGameDirectory, CancellationToken.None)
                     .ConfigureAwait(true);
@@ -4261,7 +4309,7 @@ namespace NLMCL.App.ViewModels
         [RelayCommand]
         public async Task DeleteSnapshotAsync(SnapshotInfo? snapshot)
         {
-            if (_snapshotService == null || snapshot == null)
+            if (_snapshotService == null || snapshot == null || !IsCurrentSnapshot(snapshot))
             {
                 return;
             }
@@ -4278,6 +4326,7 @@ namespace NLMCL.App.ViewModels
 
             try
             {
+                if (!IsCurrentSnapshot(snapshot)) return;
                 await _snapshotService.DeleteAsync(snapshot.Id, CancellationToken.None).ConfigureAwait(true);
                 await ReloadSnapshotsAsync().ConfigureAwait(true);
 
@@ -4344,7 +4393,7 @@ namespace NLMCL.App.ViewModels
             int removed = 0;
 
             // 先复制一份，避免边遍历边删
-            foreach (SnapshotInfo item in Snapshots.ToList())
+            foreach (SnapshotInfo item in Snapshots.Where(IsCurrentSnapshot).ToList())
             {
                 try
                 {
@@ -4380,17 +4429,32 @@ namespace NLMCL.App.ViewModels
                 return;
             }
 
-            IReadOnlyList<SnapshotInfo> list = await _snapshotService
-                .ListAsync(CancellationToken.None)
-                .ConfigureAwait(true);
+            VersionItem? selected = SelectedVersion;
+            string gameDirectory = CurrentGameDirectory;
+            long generation = Interlocked.Increment(ref _snapshotLoadGeneration);
+            IReadOnlyList<SnapshotInfo> list;
+            try
+            {
+                list = await _snapshotService.ListAsync(CancellationToken.None).ConfigureAwait(true);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                if (generation == Interlocked.Read(ref _snapshotLoadGeneration))
+                    StatusText = "读取快照列表失败：" + ex.Message;
+                return;
+            }
+
+            if (generation != Interlocked.Read(ref _snapshotLoadGeneration))
+                return;
 
             Snapshots.Clear();
+            LegacySnapshots.Clear();
 
             foreach (SnapshotInfo item in list)
             {
-                // 只显示当前实例的快照：别的版本的数据目录不同，回滚过来没有意义
-                if (SelectedVersion == null
-                    || string.Equals(item.FolderName, SelectedVersion.FolderName, StringComparison.OrdinalIgnoreCase))
+                if (!item.HasKnownSource)
+                    LegacySnapshots.Add(item);
+                else if (selected != null && item.BelongsTo(gameDirectory, selected.FolderName))
                 {
                     Snapshots.Add(item);
                 }
@@ -5237,7 +5301,7 @@ namespace NLMCL.App.ViewModels
 
         private ModpackUpdateInfo? _availableModpackUpdate;
         private string? _lastModpackBackup;
-        private string? _lastModpackBackupFolder;
+        private string? _lastModpackBackupInstancePath;
 
         public bool HasModpackUpdateAvailable => _availableModpackUpdate != null;
 
@@ -5249,7 +5313,8 @@ namespace NLMCL.App.ViewModels
 
         public bool HasModpackBackup =>
             !string.IsNullOrWhiteSpace(_lastModpackBackup)
-            && string.Equals(SelectedVersion?.FolderName, _lastModpackBackupFolder, StringComparison.OrdinalIgnoreCase);
+            && SelectedVersion != null
+            && PathsEqual(SelectedVersion.InstancePath, _lastModpackBackupInstancePath);
 
         public bool HasModpackUpdateMessage => !string.IsNullOrWhiteSpace(ModpackUpdateMessage);
 
@@ -5258,8 +5323,20 @@ namespace NLMCL.App.ViewModels
             OnPropertyChanged(nameof(HasModpackUpdateMessage));
         }
 
+        private int _modpackReadGeneration;
+
+        private void RememberModpackBackup(string instancePath, string backup)
+        {
+            // 选择实例时发起的旧清单读取不能覆盖刚完成的备份和提示。
+            _modpackReadGeneration++;
+            _lastModpackBackup = backup;
+            _lastModpackBackupInstancePath = NormalizeDirectory(instancePath);
+            OnPropertyChanged(nameof(HasModpackBackup));
+        }
+
         private async Task RefreshModpackInfoAsync(VersionItem item)
         {
+            int generation = ++_modpackReadGeneration;
             _availableModpackUpdate = null;
             OnPropertyChanged(nameof(HasModpackUpdateAvailable));
             OnPropertyChanged(nameof(CanApplyModpackUpdate));
@@ -5276,13 +5353,13 @@ namespace NLMCL.App.ViewModels
                     .ReadAsync(item.InstancePath, CancellationToken.None)
                     .ConfigureAwait(true);
 
-                if (!ReferenceEquals(SelectedVersion, item))
+                if (generation != _modpackReadGeneration || !ReferenceEquals(SelectedVersion, item))
                 {
                     return;
                 }
 
                 _lastModpackBackup = manifest?.LastBackup;
-                _lastModpackBackupFolder = item.FolderName;
+                _lastModpackBackupInstancePath = NormalizeDirectory(item.InstancePath);
                 if (string.IsNullOrWhiteSpace(_lastModpackBackup) || !File.Exists(_lastModpackBackup))
                 {
                     _lastModpackBackup = null;
@@ -5295,7 +5372,7 @@ namespace NLMCL.App.ViewModels
             }
             catch (Exception)
             {
-                if (ReferenceEquals(SelectedVersion, item))
+                if (generation == _modpackReadGeneration && ReferenceEquals(SelectedVersion, item))
                 {
                     ModpackUpdateMessage = string.Empty;
                 }
@@ -5360,6 +5437,7 @@ namespace NLMCL.App.ViewModels
             }
             catch (Exception ex)
             {
+                if (!IsSelectedInstancePath(version.InstancePath)) return;
                 ModpackUpdateMessage = "检查整合包更新失败：" + ex.Message;
             }
             finally
@@ -5395,15 +5473,14 @@ namespace NLMCL.App.ViewModels
 
                 if (ReferenceEquals(SelectedVersion, version))
                 {
-                    _lastModpackBackup = path;
-                    _lastModpackBackupFolder = version.FolderName;
-                    OnPropertyChanged(nameof(HasModpackBackup));
+                    RememberModpackBackup(version.InstancePath, path);
                     ModpackUpdateMessage = "整合包备份已保存：" + path;
                     StatusText = "整合包备份已保存：" + path;
                 }
             }
             catch (Exception ex)
             {
+                if (!IsSelectedInstancePath(version.InstancePath)) return;
                 ModpackUpdateMessage = "备份整合包失败：" + ex.Message;
             }
             finally
@@ -5459,6 +5536,7 @@ namespace NLMCL.App.ViewModels
             }
 
             IsModpackUpdateBusy = true;
+            string updateTargetPath = NormalizeDirectory(version.InstancePath);
             string temporary = Path.Combine(
                 _paths.DataRoot, "modpack-downloads", Guid.NewGuid().ToString("N") + ".mrpack");
 
@@ -5473,6 +5551,7 @@ namespace NLMCL.App.ViewModels
 
                 if (string.IsNullOrWhiteSpace(update.Sha1))
                 {
+                    if (!IsSelectedInstancePath(updateTargetPath)) return;
                     ModpackUpdateMessage = "新版文件缺少 SHA1，已停止更新。";
                     StatusText = "整合包更新已停止：源站未提供校验值。";
                     return;
@@ -5482,20 +5561,21 @@ namespace NLMCL.App.ViewModels
                     .ConfigureAwait(true);
                 if (!checksumOk)
                 {
+                    if (!IsSelectedInstancePath(updateTargetPath)) return;
                     ModpackUpdateMessage = "新版文件校验失败，已停止更新；原实例未改动。";
                     StatusText = "整合包更新已停止：下载文件 SHA1 不匹配。";
                     return;
                 }
 
                 string backup = await _modpackUpdates
-                    .BackupAsync(version.InstancePath, CancellationToken.None)
+                    .BackupAsync(updateTargetPath, CancellationToken.None)
                     .ConfigureAwait(true);
-                _lastModpackBackup = backup;
-                _lastModpackBackupFolder = version.FolderName;
-                OnPropertyChanged(nameof(HasModpackBackup));
-
-                ModpackUpdateMessage = "正在应用新版：" + update.Summary + "（已备份）";
-                IProgress<InstallProgress> progress = new Progress<InstallProgress>(value =>
+                if (IsSelectedInstancePath(updateTargetPath))
+                {
+                    RememberModpackBackup(updateTargetPath, backup);
+                    ModpackUpdateMessage = "正在应用新版：" + update.Summary + "（已备份）";
+                }
+                using var progress = new UiInstallProgress(value =>
                 {
                     if (ReferenceEquals(SelectedVersion, version))
                     {
@@ -5505,30 +5585,27 @@ namespace NLMCL.App.ViewModels
                 });
 
                 await _modpackInstaller
-                    .UpdateAsync(temporary, version.InstancePath, progress, CancellationToken.None)
+                    .UpdateAsync(temporary, updateTargetPath, progress, CancellationToken.None)
                     .ConfigureAwait(true);
 
-                string folder = version.FolderName;
-                _availableModpackUpdate = null;
-                OnPropertyChanged(nameof(HasModpackUpdateAvailable));
-            OnPropertyChanged(nameof(CanApplyModpackUpdate));
-
-                await RefreshAsync().ConfigureAwait(true);
-                VersionItem? refreshed = Versions.FirstOrDefault(item =>
-                    string.Equals(item.FolderName, folder, StringComparison.OrdinalIgnoreCase));
-
-                if (refreshed != null)
+                await RefreshCoreAsync(updateTargetPath, () => IsSelectedInstancePath(updateTargetPath)).ConfigureAwait(true);
+                if (IsSelectedInstancePath(updateTargetPath))
                 {
-                    SelectVersion(refreshed);
+                    _availableModpackUpdate = null;
+                    OnPropertyChanged(nameof(HasModpackUpdateAvailable));
+                    OnPropertyChanged(nameof(CanApplyModpackUpdate));
+                    RememberModpackBackup(updateTargetPath, backup);
+                    ModpackUpdateMessage = "整合包已更新到 " + update.Summary + "；备份：" + backup;
+                    StatusText = "整合包已更新：" + update.Summary;
                 }
-
-                ModpackUpdateMessage = "整合包已更新到 " + update.Summary + "；备份：" + backup;
-                StatusText = "整合包已更新：" + update.Summary;
             }
             catch (Exception ex)
             {
-                ModpackUpdateMessage = "整合包更新失败：" + ex.Message + "（原实例未改动）";
-                StatusText = "整合包更新失败：" + ex.Message;
+                if (IsSelectedInstancePath(updateTargetPath))
+                {
+                    ModpackUpdateMessage = "整合包更新失败：" + ex.Message + "（原实例未改动）";
+                    StatusText = "整合包更新失败：" + ex.Message;
+                }
             }
             finally
             {
@@ -5592,34 +5669,36 @@ namespace NLMCL.App.ViewModels
             }
 
             IsModpackUpdateBusy = true;
+            string rollbackTargetPath = NormalizeDirectory(version.InstancePath);
             try
             {
                 ModpackUpdateMessage = "正在回滚到更新前备份…";
                 await _instancePackages
-                    .RestoreAsync(backup, version.InstancePath, CancellationToken.None)
+                    .RestoreAsync(backup!, rollbackTargetPath, CancellationToken.None)
                     .ConfigureAwait(true);
 
-                string folder = version.FolderName;
-                _lastModpackBackup = null;
-                _lastModpackBackupFolder = null;
-                OnPropertyChanged(nameof(HasModpackBackup));
-
-                await RefreshAsync().ConfigureAwait(true);
-                VersionItem? refreshed = Versions.FirstOrDefault(item =>
-                    string.Equals(item.FolderName, folder, StringComparison.OrdinalIgnoreCase));
-
-                if (refreshed != null)
+                await RefreshCoreAsync(rollbackTargetPath, () => IsSelectedInstancePath(rollbackTargetPath)).ConfigureAwait(true);
+                if (IsSelectedInstancePath(rollbackTargetPath))
                 {
-                    SelectVersion(refreshed);
+                    _modpackReadGeneration++;
+                    if (PathsEqual(_lastModpackBackupInstancePath, rollbackTargetPath)
+                        && string.Equals(_lastModpackBackup, backup, StringComparison.OrdinalIgnoreCase))
+                    {
+                        _lastModpackBackup = null;
+                        _lastModpackBackupInstancePath = null;
+                        OnPropertyChanged(nameof(HasModpackBackup));
+                    }
+                    ModpackUpdateMessage = "已回滚到更新前备份。";
+                    StatusText = "整合包已回滚：" + version.Name;
                 }
-
-                ModpackUpdateMessage = "已回滚到更新前备份。";
-                StatusText = "整合包已回滚：" + version.Name;
             }
             catch (Exception ex)
             {
-                ModpackUpdateMessage = "回滚失败：" + ex.Message + "（原实例未改动）";
-                StatusText = "整合包回滚失败：" + ex.Message;
+                if (IsSelectedInstancePath(rollbackTargetPath))
+                {
+                    ModpackUpdateMessage = "回滚失败：" + ex.Message + "（原实例未改动）";
+                    StatusText = "整合包回滚失败：" + ex.Message;
+                }
             }
             finally
             {
@@ -5974,6 +6053,7 @@ namespace NLMCL.App.ViewModels
             string launchedDirectory = string.IsNullOrWhiteSpace(launchedVersion.GameDirectory)
                 ? CurrentGameDirectory
                 : launchedVersion.GameDirectory;
+            bool launchedAutoSnapshot = AutoSnapshotBeforeLaunch;
 
             if (UseProxy && (string.IsNullOrWhiteSpace(ProxyHost)
                 || ProxyHost.Contains(" ") || ProxyHost.Contains("\t")
@@ -6075,7 +6155,7 @@ namespace NLMCL.App.ViewModels
                     int? required = JavaRequirements.ReadRequiredMajor(
                         launchedDirectory, launchedVersion.FolderName);
 
-                    JavaRuntime? picked = JavaRequirements.Pick(javas, required);
+                    JavaRuntime? picked = JavaRequirements.Pick(javas.Where(runtime => runtime.Major > 0), required);
 
                     if (picked == null)
                     {
@@ -6094,8 +6174,19 @@ namespace NLMCL.App.ViewModels
                                     .InstallAsync(component!, null, CancellationToken.None)
                                     .ConfigureAwait(true);
 
-                                picked = JavaRequirements.Pick(new[] { installed }, required)
-                                    ?? installed;
+                                picked = JavaRequirements.Pick(new[] { installed }, required);
+                                if (picked == null || picked.Major <= 0)
+                                {
+                                    javas = await _javaLocator
+                                        .FindInstalledAsync(CancellationToken.None)
+                                        .ConfigureAwait(true);
+                                    picked = JavaRequirements.Pick(javas.Where(runtime => runtime.Major > 0), required);
+                                    if (picked == null)
+                                    {
+                                        StatusText = "已下载的 Java 与当前版本不兼容或不可用，重新扫描后仍未找到合适的 Java。";
+                                        return;
+                                    }
+                                }
 
                                 StatusText = "已下载 Java " + picked.Major + "，正在启动…";
                             }
@@ -6133,7 +6224,8 @@ namespace NLMCL.App.ViewModels
                     return;
                 }
 
-                await CreateAutoSnapshotAsync().ConfigureAwait(true);
+                await CreateAutoSnapshotForTargetAsync(
+                    launchedDirectory, launchedVersion.FolderName, launchedAutoSnapshot).ConfigureAwait(true);
 
                 if (safeMode)
                 {
@@ -6546,6 +6638,8 @@ namespace NLMCL.App.ViewModels
                 return;
             }
 
+            string targetDirectory = NormalizeDirectory(CurrentGameDirectory);
+            string targetPath = NormalizeDirectory(SelectedVersion.InstancePath);
             string current = SelectedVersion.FolderName;
             string? name = _dialogs.Prompt("重命名实例", "新名字（不能与现有实例重名）：", current);
 
@@ -6554,7 +6648,7 @@ namespace NLMCL.App.ViewModels
                 return;
             }
 
-            if (!_versionManager.IsNameAvailable(CurrentGameDirectory, name!, current))
+            if (!_versionManager.IsNameAvailable(targetDirectory, name!, current))
             {
                 StatusText = "名字不可用：已有同名实例，或包含非法字符。";
                 return;
@@ -6562,16 +6656,19 @@ namespace NLMCL.App.ViewModels
 
             try
             {
-                await _versionManager.RenameAsync(CurrentGameDirectory, current, name!, CancellationToken.None)
+                await _versionManager.RenameAsync(targetDirectory, current, name!, CancellationToken.None)
                     .ConfigureAwait(true);
 
-                StatusText = "已重命名为 " + name;
-                await RefreshAsync().ConfigureAwait(true);
-                SelectVersionByName(name!);
+                string resultPath = Path.Combine(targetDirectory, "versions", name!);
+                await RefreshCoreAsync(resultPath, () => IsSelectedInstancePath(targetPath)).ConfigureAwait(true);
+                if (IsSelectedInstancePath(resultPath))
+                {
+                    StatusText = "已重命名为 " + name;
+                }
             }
             catch (Exception ex)
             {
-                StatusText = "重命名失败：" + ex.Message;
+                if (IsSelectedInstancePath(targetPath)) StatusText = "重命名失败：" + ex.Message;
             }
         }
 
@@ -6591,6 +6688,8 @@ namespace NLMCL.App.ViewModels
                 return;
             }
 
+            string targetDirectory = NormalizeDirectory(CurrentGameDirectory);
+            string targetPath = NormalizeDirectory(SelectedVersion.InstancePath);
             string current = SelectedVersion.FolderName;
             string suggestion = current + "-副本";
             string? name = _dialogs.Prompt("复制实例", "新实例名：", suggestion);
@@ -6600,7 +6699,7 @@ namespace NLMCL.App.ViewModels
                 return;
             }
 
-            if (!_versionManager.IsNameAvailable(CurrentGameDirectory, name!, current))
+            if (!_versionManager.IsNameAvailable(targetDirectory, name!, current))
             {
                 StatusText = "名字不可用：已有同名实例，或包含非法字符。";
                 return;
@@ -6611,16 +6710,19 @@ namespace NLMCL.App.ViewModels
             try
             {
                 string created = await _versionManager
-                    .CopyAsync(CurrentGameDirectory, current, name!, CancellationToken.None)
+                    .CopyAsync(targetDirectory, current, name!, CancellationToken.None)
                     .ConfigureAwait(true);
 
-                StatusText = "已复制为 " + created;
-                await RefreshAsync().ConfigureAwait(true);
-                SelectVersionByName(created);
+                string resultPath = Path.Combine(targetDirectory, "versions", created);
+                await RefreshCoreAsync(resultPath, () => IsSelectedInstancePath(targetPath)).ConfigureAwait(true);
+                if (IsSelectedInstancePath(resultPath))
+                {
+                    StatusText = "已复制为 " + created;
+                }
             }
             catch (Exception ex)
             {
-                StatusText = "复制失败：" + ex.Message;
+                if (IsSelectedInstancePath(targetPath)) StatusText = "复制失败：" + ex.Message;
             }
         }
 
@@ -6654,8 +6756,8 @@ namespace NLMCL.App.ViewModels
                 await _versionManager.DeleteAsync(CurrentGameDirectory, folder, CancellationToken.None)
                     .ConfigureAwait(true);
 
-                StatusText = "已删除 " + folder;
                 await RefreshAsync().ConfigureAwait(true);
+                StatusText = "已删除实例 " + folder;
             }
             catch (Exception ex)
             {
@@ -6808,33 +6910,38 @@ namespace NLMCL.App.ViewModels
                 return;
             }
 
+            string directory = NormalizeDirectory(CurrentGameDirectory);
+            string? source = SelectedVersion?.InstancePath;
             try
             {
                 StatusText = "正在导入实例包…";
-                string versions = Path.Combine(CurrentGameDirectory, "versions");
                 string imported = await _instancePackages
-                    .ImportAsync(path!, versions, CancellationToken.None)
+                    .ImportAsync(path!, Path.Combine(directory, "versions"), CancellationToken.None)
                     .ConfigureAwait(true);
 
-                await RefreshAsync().ConfigureAwait(true);
-                SelectVersionByName(Path.GetFileName(imported));
-                StatusText = "已导入实例：" + Path.GetFileName(imported);
+                await RefreshCoreAsync(imported, () => SelectionMatches(directory, source)).ConfigureAwait(true);
+                if (IsSelectedInstancePath(imported))
+                    StatusText = "已导入实例：" + Path.GetFileName(imported);
             }
             catch (Exception ex)
             {
-                StatusText = "导入失败：" + ex.Message;
+                if (SelectionMatches(directory, source)) StatusText = "导入失败：" + ex.Message;
             }
         }
 
-        private void SelectVersionByName(string folder)
-        {            VersionItem? match = Versions.FirstOrDefault(
-                item => string.Equals(item.FolderName, folder, StringComparison.OrdinalIgnoreCase));
+        private bool IsSelectedInstancePath(string path) =>
+            SelectedVersion != null
+            && PathsEqual(SelectedVersion.InstancePath, path);
 
-            if (match != null)
-            {
-                SelectVersion(match);
-            }
-        }
+        private static bool PathsEqual(string? left, string? right) =>
+            !string.IsNullOrWhiteSpace(left) && !string.IsNullOrWhiteSpace(right)
+            && string.Equals(NormalizeDirectory(left!), NormalizeDirectory(right!),
+                StringComparison.OrdinalIgnoreCase);
+
+        private bool SelectionMatches(string directory, string? sourcePath) =>
+            PathsEqual(CurrentGameDirectory, directory)
+            && (sourcePath == null ? SelectedVersion == null : IsSelectedInstancePath(sourcePath));
+
         /// <summary>手动重新扫描世界库（点顶部「重新扫描」徽标触发）。</summary>
         [RelayCommand]
         private async Task RescanAsync()
@@ -6852,7 +6959,9 @@ namespace NLMCL.App.ViewModels
             }
         }
         [RelayCommand]
-        public async Task RefreshAsync()
+        public Task RefreshAsync() => RefreshCoreAsync();
+
+        private async Task RefreshCoreAsync(string? completedPath = null, Func<bool>? selectionUnchanged = null)
         {
             if (IsBusy)
             {
@@ -6860,7 +6969,7 @@ namespace NLMCL.App.ViewModels
             }
 
             IsBusy = true;
-            StatusText = "正在读取世界库…";
+            if (selectionUnchanged == null) StatusText = "正在读取世界库…";
 
             _scanCts?.Cancel();
             _scanCts?.Dispose();
@@ -6888,6 +6997,7 @@ namespace NLMCL.App.ViewModels
 
                     try
                     {
+                        VersionManager.CleanupAbandonedCopies(directory);
                         IReadOnlyList<MinecraftVersion> versions = await _catalog
                             .GetInstalledAsync(directory, _scanCts.Token)
                             .ConfigureAwait(true);
@@ -6911,12 +7021,21 @@ namespace NLMCL.App.ViewModels
                     }
                     catch (Exception ex)
                     {
-                        StatusText = "目录扫描失败（" + directory + "）：" + ex.Message;
+                        if (selectionUnchanged == null || selectionUnchanged())
+                            StatusText = "目录扫描失败（" + directory + "）：" + ex.Message;
                     }
                 }
 
+                // 在扫描结束时判断，避免等待扫描期间用户又切换了目录或实例。
+                bool preserveSelection = selectionUnchanged != null && !selectionUnchanged();
+                VersionItem? selected = SelectedVersion;
+                if (preserveSelection && selected != null)
+                {
+                    // 保留新选择及其正在读取的设置、更新信息和备份状态。
+                    int index = discovered.FindIndex(item => PathsEqual(item.InstancePath, selected.InstancePath));
+                    if (index >= 0) discovered[index] = selected;
+                }
                 Versions.Clear();
-
                 foreach (VersionItem item in discovered)
                 {
                     item.ShowDirectory = scanned > 1;
@@ -6930,7 +7049,11 @@ namespace NLMCL.App.ViewModels
 
                 // 扫描完自动选中第一个版本：
                 // 否则用户点「启动游戏」会被"请先选一个版本"挡住，而那句提示在最底部，很容易漏看。
-                if (Versions.Count > 0)
+                if (preserveSelection && (selected == null || Versions.Contains(selected)))
+                {
+                    if (selected != null) selected.IsSelected = true;
+                }
+                else if (Versions.Count > 0)
                 {
                     VersionItem? previous = SelectedVersion == null
                         ? null
@@ -6945,7 +7068,9 @@ namespace NLMCL.App.ViewModels
                     VersionItem? inCurrentDirectory = Versions.FirstOrDefault(item =>
                         string.Equals(item.GameDirectory, CurrentGameDirectory, StringComparison.OrdinalIgnoreCase));
 
-                    VersionItem? next = previous ?? inCurrentDirectory;
+                    VersionItem? completed = preserveSelection || completedPath == null ? null
+                        : Versions.FirstOrDefault(item => PathsEqual(item.InstancePath, completedPath));
+                    VersionItem? next = completed ?? previous ?? inCurrentDirectory;
                     if (next != null)
                     {
                         SelectVersion(next);
@@ -6972,17 +7097,20 @@ namespace NLMCL.App.ViewModels
 
                 IsEmpty = Versions.Count == 0;
                 string directorySuffix = scanned > 1 ? " · 扫描 " + scanned + " 个目录" : string.Empty;
-                StatusText = IsEmpty
-                    ? "未发现已安装版本" + directorySuffix
-                    : "共 " + Versions.Count + " 个版本" + directorySuffix;
+                if (selectionUnchanged == null)
+                {
+                    StatusText = IsEmpty
+                        ? "未发现已安装版本" + directorySuffix
+                        : "共 " + Versions.Count + " 个版本" + directorySuffix;
+                }
             }
             catch (OperationCanceledException)
             {
-                StatusText = "扫描已取消";
+                if (selectionUnchanged == null || selectionUnchanged()) StatusText = "扫描已取消";
             }
             catch (Exception ex)
             {
-                StatusText = "扫描失败：" + ex.Message;
+                if (selectionUnchanged == null || selectionUnchanged()) StatusText = "扫描失败：" + ex.Message;
             }
             finally
             {

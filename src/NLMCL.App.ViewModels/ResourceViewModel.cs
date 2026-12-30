@@ -42,7 +42,7 @@ namespace NLMCL.App.ViewModels
         ICurseForgeInstaller? curseForge = null,
             NLMCL.Core.Resources.CurseForgeCatalog? curseForgeCatalog = null,
             IFileDownloader? fileDownloader = null,
-            DownloadQueue? queue = null)
+            DownloadQueue? queue = null, IDialogService? dialogs = null)
         {
             _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             _installer = installer ?? throw new ArgumentNullException(nameof(installer));
@@ -54,9 +54,11 @@ namespace NLMCL.App.ViewModels
             _fileDownloader = fileDownloader;
             _javaLocator = javaLocator;
             _queue = queue ?? new DownloadQueue();
+            _dialogs = dialogs;
         }
 
         private readonly DownloadQueue _queue;
+        private readonly IDialogService? _dialogs;
 
         public IReadOnlyList<string> KindOptions { get; } = new[] { "模组", "资源包", "光影", "数据包" };
 
@@ -522,7 +524,9 @@ namespace NLMCL.App.ViewModels
 
             IsBusy = true;
             StatusText = "正在获取「" + item.Title + "」的可用版本…";
-            int progressActive = 1;
+            HasProgress = false;
+            Progress = 0;
+            ProgressDetails = string.Empty;
 
             try
             {
@@ -561,15 +565,10 @@ namespace NLMCL.App.ViewModels
             double lastRatio = 0;
             System.TimeSpan lastAt = System.TimeSpan.Zero;
 
-            Progress<double> installProgress = new Progress<double>(ratio =>
+            using var installProgress = new UiInstallProgress(value =>
             {
-                // Progress<T> 会异步投递；下载结束/失败后迟到的 100% 回调不能覆盖最终状态。
-                if (Volatile.Read(ref progressActive) == 0)
-                {
-                    return;
-                }
-
-                Progress = ratio * 100;
+                double ratio = value.Percent / 100;
+                Progress = value.Percent;
                 HasProgress = true;
 
                 System.TimeSpan now = watch.Elapsed;
@@ -652,28 +651,24 @@ namespace NLMCL.App.ViewModels
                 }
             }, token).ConfigureAwait(true);
 
-            Volatile.Write(ref progressActive, 0);
             Trace("安装成功：" + path);
                 StatusText = "已安装到 " + path;
-                HasProgress = false;
-                Progress = 0;
+                HasProgress = true;
+                Progress = 100;
                 ProgressDetails = string.Empty;
             }
             catch (OperationCanceledException)
             {
-                Volatile.Write(ref progressActive, 0);
                 ProgressDetails = string.Empty;
                 StatusText = "已取消下载（已下载的部分会保留）";
             }
             catch (Exception ex)
             {
-                Volatile.Write(ref progressActive, 0);
                 ProgressDetails = string.Empty;
                 StatusText = "安装失败：" + ex.Message;
             }
             finally
             {
-                Volatile.Write(ref progressActive, 0);
                 _installCts?.Dispose();
                 _installCts = null;
                 CanCancel = false;
@@ -690,79 +685,23 @@ namespace NLMCL.App.ViewModels
             HashSet<string> visited,
             CancellationToken cancellationToken)
         {
-            foreach (ResourceDependency dependency in file.Dependencies)
-            {
-                if (!dependency.IsRequired || string.IsNullOrWhiteSpace(dependency.ProjectId))
-                {
-                    continue;
-                }
-
-                if (!visited.Add(dependency.ProjectId))
-                {
-                    continue;
-                }
-
-                IReadOnlyList<ResourceFile> candidates = await _catalog
-                    .GetFilesAsync(
-                        dependency.ProjectId,
-                        ResourceKind.Mod,
-                        string.IsNullOrWhiteSpace(GameVersion) ? null : GameVersion.Trim(),
-                        LoaderOf(SelectedLoader),
-                        cancellationToken)
-                    .ConfigureAwait(true);
-
-                ResourceFile? dependencyFile = SelectDependencyFile(
-                    candidates,
-                    dependency,
-                    string.IsNullOrWhiteSpace(GameVersion) ? null : GameVersion.Trim(),
-                    LoaderOf(SelectedLoader));
-
-                if (dependencyFile == null)
-                {
-                    throw new InvalidOperationException(
-                        "缺少必需前置（Modrinth 项目 " + dependency.ProjectId + "），请先手动安装后再试。");
-                }
-
-                StatusText = "正在补装前置 " + dependencyFile.Name + "…";
-                string dependencyPath = string.Empty;
-                await _queue.RunAsync("补装前置 " + dependencyFile.Name, async () =>
-                {
-                    dependencyPath = await _installer
-                        .InstallAsync(
-                            dependencyFile,
-                            ResourceKind.Mod,
-                            MinecraftDirectory,
-                            VersionFolder,
-                            cancellationToken)
-                        .ConfigureAwait(true);
-                }, cancellationToken).ConfigureAwait(true);
-
-                if (!string.IsNullOrWhiteSpace(dependencyFile.Sha1) &&
-                    !ResourceInstaller.IsChecksumValid(
-                        dependencyPath,
-                        dependencyFile.Sha1,
-                        out string actualSha1,
-                        out _))
-                {
-                    try
-                    {
-                        File.Delete(dependencyPath);
-                    }
-                    catch (IOException)
-                    {
-                    }
-                    catch (UnauthorizedAccessException)
-                    {
-                    }
-
-                    throw new InvalidDataException(
-                        "前置校验失败：" + dependencyFile.Name + "（期望 SHA1 " +
-                        dependencyFile.Sha1 + "，实际 " + actualSha1 + "）");
-                }
-
-                await InstallRequiredDependenciesAsync(dependencyFile, visited, cancellationToken)
-                    .ConfigureAwait(true);
-            }
+            if (!file.Dependencies.Any(d => d.IsRequired)) return;
+            string game = GameVersion.Trim();
+            if (game.Length == 0) game = ExtractGameVersion(VersionFolder) ?? string.Empty;
+            string loader = LoaderOf(SelectedLoader) ?? string.Empty;
+            if (game.Length == 0 || loader.Length == 0)
+                throw new InvalidOperationException("请先选择游戏版本和加载器，再安装前置。");
+            string directory = MinecraftDirectory;
+            string folder = VersionFolder;
+            var dependencies = new RequiredModInstaller(_catalog, _installer, _queue);
+            var plan = await dependencies.PlanAsync(file.Dependencies, game, loader, visited, cancellationToken);
+            if (plan.Count == 0) return;
+            if (_dialogs != null && !_dialogs.Confirm("安装必需前置", file.Name + " 需要以下前置：\n"
+                + string.Join("\n", plan.Select(f => f.Name)))) throw new OperationCanceledException();
+            StatusText = "正在补装 " + plan.Count + " 个前置…";
+            await dependencies.InstallAsync(plan, directory, folder, cancellationToken);
+            if (MinecraftDirectory != directory || VersionFolder != folder)
+                throw new InvalidOperationException("当前实例已切换，请重新选择目标实例后安装。");
         }
 
         /// <summary>
@@ -807,8 +746,9 @@ namespace NLMCL.App.ViewModels
             return matches[matches.Count - 1].Value;
         }
 
-        /// <summary>导入 .mrpack：读索引 → 装加载器 → 建隔离实例 → 落 mods/overrides。</summary>
-        /// <summary>整合包导入成功、版本目录已落盘；参数为版本目录名。</summary>
+        internal event Action? ModpackImportStarted;
+
+        /// <summary>整合包导入成功，参数为实际安装的实例完整路径。</summary>
         public event EventHandler<string>? ModpackImported;
 
         [RelayCommand]
@@ -841,6 +781,8 @@ namespace NLMCL.App.ViewModels
 
             try
             {
+                string directory = Path.GetFullPath(MinecraftDirectory);
+                ModpackImportStarted?.Invoke();
                 ModpackInfo info = await _modpackInstaller
                     .ReadAsync(path!, CancellationToken.None)
                     .ConfigureAwait(true);
@@ -849,13 +791,16 @@ namespace NLMCL.App.ViewModels
 
                 string java = ResolveJava(info.MinecraftVersion);
 
+                using var progress = new UiInstallProgress(ApplyProgress);
                 string versionId = await _modpackInstaller
-                    .InstallAsync(path!, MinecraftDirectory, java, new InlineProgress(ApplyProgress), CancellationToken.None)
+                    .InstallAsync(path!, directory, java, progress, CancellationToken.None)
                     .ConfigureAwait(true);
+
+                ProgressDetails = string.Empty;
 
                 Progress = 100;
                 StatusText = "已创建实例「" + versionId + "」，去「世界库」里启动它。";
-                ModpackImported?.Invoke(this, versionId);
+                ModpackImported?.Invoke(this, Path.Combine(directory, "versions", versionId));
             }
             catch (Exception ex)
             {
@@ -923,17 +868,6 @@ namespace NLMCL.App.ViewModels
             return java?.ExecutablePath ?? string.Empty;
         }
 
-        private sealed class InlineProgress : IProgress<InstallProgress>
-        {
-            private readonly Action<InstallProgress> _apply;
-
-            public InlineProgress(Action<InstallProgress> apply)
-            {
-                _apply = apply;
-            }
-
-            public void Report(InstallProgress value) => _apply(value);
-        }
 
         internal static ResourceKind KindOf(string text)
         {
@@ -976,46 +910,13 @@ namespace NLMCL.App.ViewModels
             string? gameVersion,
             string? loader)
         {
-            List<ResourceFile> usable = candidates
-                .Where(candidate => !string.IsNullOrWhiteSpace(candidate.Url))
-                .ToList();
-
-            if (usable.Count == 0)
-            {
-                return null;
-            }
-
-            if (!string.IsNullOrWhiteSpace(dependency.VersionId))
-            {
-                return usable.FirstOrDefault(candidate => string.Equals(
-                    candidate.VersionId,
-                    dependency.VersionId,
-                    StringComparison.OrdinalIgnoreCase));
-            }
-
-            List<ResourceFile> gameMatches = string.IsNullOrWhiteSpace(gameVersion)
-                ? usable
-                : usable.Where(candidate => candidate.GameVersions.Any(version =>
-                    string.Equals(version, gameVersion, StringComparison.OrdinalIgnoreCase))).ToList();
-
-            if (gameMatches.Count == 0)
-            {
-                gameMatches = usable;
-            }
-
-            List<ResourceFile> loaderMatches = string.IsNullOrWhiteSpace(loader)
-                ? gameMatches
-                : gameMatches.Where(candidate => string.Equals(
-                    candidate.Loader, loader, StringComparison.OrdinalIgnoreCase)).ToList();
-
-            if (loaderMatches.Count > 0)
-            {
-                gameMatches = loaderMatches;
-            }
-
-            return gameMatches
-                .OrderByDescending(candidate => candidate.PublishedAt ?? DateTimeOffset.MinValue)
-                .First();
+            return candidates
+                .Where(file => !string.IsNullOrWhiteSpace(file.Url)
+                    && (string.IsNullOrWhiteSpace(gameVersion) || file.GameVersions.Contains(gameVersion!, StringComparer.OrdinalIgnoreCase))
+                    && (string.IsNullOrWhiteSpace(loader) || string.Equals(file.Loader, loader, StringComparison.OrdinalIgnoreCase))
+                    && (string.IsNullOrWhiteSpace(dependency.VersionId) || file.VersionId == dependency.VersionId))
+                .OrderByDescending(file => file.PublishedAt ?? DateTimeOffset.MinValue)
+                .FirstOrDefault();
         }
 
         internal static string? LoaderOf(string text)

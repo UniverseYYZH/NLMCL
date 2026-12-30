@@ -23,7 +23,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
-                        <!-- 缩略图：有图标就显示图，没有就退回 📦 -->
+                        <!-- 缩略图：有图标就显示图，没有就使用方块图标 -->
                         <Border Grid.Column="0" Width="44" Height="44" CornerRadius="8"
                                 Background="{DynamicResource Surface}" ClipToBounds="True">
                             <Border.Clip>
@@ -31,10 +31,10 @@
                             </Border.Clip>
 
                             <Grid>
-                                <TextBlock Text="📦" FontSize="18" HorizontalAlignment="Center"
+                                <Path Data="{StaticResource IconWorld}" HorizontalAlignment="Center"
                                            VerticalAlignment="Center">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
+                                    <Path.Style>
+                                        <Style TargetType="Path" BasedOn="{StaticResource LineIcon}">
                                             <Setter Property="Visibility" Value="Collapsed" />
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding IconUrl}" Value="{x:Null}">
@@ -42,8 +42,8 @@
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
+                                    </Path.Style>
+                                </Path>
 
                                 <Image Source="{Binding IconUrl, Converter={StaticResource Thumbnail}}"
                                        Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality">
@@ -64,10 +64,10 @@
                         <StackPanel Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center">
                             <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold"
                                        Foreground="{DynamicResource Text}" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{Binding Description}" FontSize="10" TextWrapping="NoWrap"
+                            <TextBlock Text="{Binding Description}" FontSize="11" TextWrapping="NoWrap"
                                        TextTrimming="CharacterEllipsis"
                                        Foreground="{DynamicResource Muted}" Margin="0,2,0,0" />
-                            <TextBlock FontSize="9.5" Foreground="{DynamicResource Faint}" Margin="0,3,0,0">
+                            <TextBlock FontSize="11" Foreground="{DynamicResource Faint}" Margin="0,3,0,0">
                                 <Run Text="{Binding DownloadsText, Mode=OneWay}" /><Run Text=" 次下载 · " /><Run Text="{Binding Slug, Mode=OneWay}" />
                             </TextBlock>
                         </StackPanel>
@@ -93,13 +93,13 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0" Visibility="Collapsed">
-            <TextBlock Text="RESOURCES / MODRINTH + CURSEFORGE" FontSize="9" Foreground="{DynamicResource Faint}" Margin="0,0,0,1" />
-            <TextBlock Text="导入资源" FontSize="26" FontWeight="Bold" Foreground="{DynamicResource Text}" />
+            <TextBlock Text="RESOURCES / MODRINTH + CURSEFORGE" FontSize="11" Foreground="{DynamicResource Faint}" Margin="0,0,0,1" />
+            <TextBlock Text="导入资源" Style="{StaticResource PageTitle}" />
             <TextBlock Text="从 Modrinth 或 CurseForge 搜索模组 / 资源包 / 光影 / 数据包，一键装进当前实例"
                        FontSize="11.5" Foreground="{DynamicResource Muted}" Margin="0,5,0,0" />
         </StackPanel>
 
-        <Border Grid.Row="1" Style="{StaticResource CardStyle}" Padding="14,12" Margin="0,16,0,10">
+        <Border Grid.Row="1" Style="{StaticResource CardStyle}" Padding="14,12" Margin="0,0,0,10">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -164,13 +164,13 @@
                 <!-- 第三行：CurseForge 按链接安装 -->
                 <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,10,0,0"
                             Visibility="{Binding ShowCurseForgeRow, Converter={StaticResource BoolToVisibility}}">
-                    <TextBlock Text="CurseForge 链接" FontSize="10.5" VerticalAlignment="Center"
+                    <TextBlock Text="CurseForge 链接" FontSize="11" VerticalAlignment="Center"
                                Foreground="{DynamicResource Muted}" />
                     <TextBox Width="360" Margin="8,0,0,0" Padding="8,6" FontSize="11"
                              ToolTip="粘贴项目主页链接，例如 https://www.curseforge.com/minecraft/mc-mods/jei"
                              Text="{Binding CurseForgeUrl, UpdateSourceTrigger=PropertyChanged}" />
                     <Button Content="从链接安装" Style="{StaticResource GhostButton}" Margin="8,0,0,0"
-                            Padding="12,6" FontSize="10.5"
+                            Padding="12,6" FontSize="11"
                             Command="{Binding InstallFromCurseForgeCommand}"
                             IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}" />
                 </StackPanel>
@@ -205,23 +205,23 @@
             <TextBlock Text="{Binding ResultsCountText}" FontSize="11" VerticalAlignment="Center"
                        Foreground="{DynamicResource Muted}" />
             <Button Content="加载更多" Style="{StaticResource GhostButton}" Margin="12,0,0,0"
-                    Padding="12,5" FontSize="10.5"
+                    Padding="12,5" FontSize="11"
                     Visibility="{Binding HasMore, Converter={StaticResource BoolToVisibility}}"
                     Command="{Binding LoadMoreCommand}"
                     IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}" />
         </StackPanel>
         <StackPanel Grid.Row="4" Margin="2,6,0,0">
-            <ProgressBar Height="4" Minimum="0" Maximum="100" Value="{Binding Progress}"
+            <ProgressBar Height="6" Minimum="0" Maximum="100" Value="{Binding Progress}"
                          Foreground="{DynamicResource Primary}" Background="{DynamicResource Surface}"
                          Visibility="{Binding HasProgress, Converter={StaticResource BoolToVisibility}}" />
-            <TextBlock Text="{Binding ProgressDetails}" FontSize="9.5"
+            <TextBlock Text="{Binding ProgressDetails}" FontSize="11"
                        Foreground="{DynamicResource Faint}" Margin="0,4,0,0"
                        TextWrapping="Wrap" />
             <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                 <TextBlock Text="{Binding StatusText}" FontSize="11" VerticalAlignment="Center"
                            Foreground="{DynamicResource Muted}" TextWrapping="Wrap" />
                 <Button Content="停止下载" Style="{StaticResource GhostButton}" Padding="12,4"
-                        Margin="10,0,0,0" FontSize="10"
+                        Margin="10,0,0,0" FontSize="11"
                         Command="{Binding CancelInstallCommand}"
                         Visibility="{Binding CanCancel, Converter={StaticResource BoolToVisibility}}" />
             </StackPanel>

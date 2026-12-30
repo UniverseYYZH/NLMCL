@@ -506,6 +506,66 @@ namespace NLMCL.Tests
         }
 
         [Fact]
+        public async Task Update_preserves_non_mod_files_listed_in_the_old_manifest()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "nlmcl-update-safety-" + Guid.NewGuid().ToString("N"));
+            string mc = Path.Combine(root, ".minecraft");
+            Directory.CreateDirectory(mc);
+            try
+            {
+                var installer = new ModpackInstaller(
+                    new FakeDownload(), new FakeVersions(), new FakeLoaders(), new FakeFileDownloader());
+                string versionId = await installer.InstallAsync(
+                    BuildMrpack(root), mc, @"C:\Java\bin\javaw.exe", null, CancellationToken.None);
+                string instance = Path.Combine(mc, "versions", versionId);
+                string mods = Path.Combine(instance, "mods");
+                var previous = Assert.IsType<ModpackManifest>(ModpackManifestStore.Read(instance));
+                Assert.Contains("mods/sodium.jar", previous.ModFiles);
+                Assert.True(File.Exists(Path.Combine(mods, "sodium.jar")));
+                File.WriteAllText(Path.Combine(mods, "player.jar"), "player");
+
+                // 第三个哨兵仅通过 mods/../ 引用，单纯检查字符串前缀无法保护它。
+                var sentinels = new[]
+                {
+                    (Entry: "saves/TestWorld/level.dat", Path: "saves/TestWorld/level.dat", Text: "original world"),
+                    (Entry: "config/player-settings.toml", Path: "config/player-settings.toml", Text: "volume = 42"),
+                    (Entry: "mods/../saves/TestWorld/level.dat_old", Path: "saves/TestWorld/level.dat_old", Text: "world backup")
+                };
+                foreach (var file in sentinels)
+                {
+                    string path = Path.Combine(instance, file.Path);
+                    Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                    File.WriteAllText(path, file.Text);
+                    previous.ModFiles.Add(file.Entry);
+                }
+                ModpackManifestStore.Write(instance, previous);
+
+                string nextDir = Directory.CreateDirectory(Path.Combine(root, "next")).FullName;
+                string nextIndex = FabricIndex.Replace("5.0.0", "5.0.1").Replace("sodium.jar", "sodium-new.jar");
+                await installer.UpdateAsync(
+                    BuildMrpack(nextDir, nextIndex), instance, null, CancellationToken.None);
+
+                Assert.False(File.Exists(Path.Combine(mods, "sodium.jar")));
+                Assert.True(File.Exists(Path.Combine(mods, "sodium-new.jar")));
+                Assert.Equal("player", File.ReadAllText(Path.Combine(mods, "player.jar")));
+                var next = Assert.IsType<ModpackManifest>(ModpackManifestStore.Read(instance));
+                Assert.Equal("5.0.1", next.VersionId);
+                Assert.Equal("mods/sodium-new.jar", Assert.Single(next.ModFiles));
+
+                Assert.Multiple(sentinels.Select(file => (Action)(() =>
+                {
+                    string path = Path.Combine(instance, file.Path);
+                    Assert.True(File.Exists(path), file.Entry);
+                    Assert.Equal(file.Text, File.ReadAllText(path));
+                })).ToArray());
+            }
+            finally
+            {
+                Directory.Delete(root, true);
+            }
+        }
+
+        [Fact]
         public async Task Updates_fabric_loader_version_in_place()
         {
             string root = Path.Combine(Path.GetTempPath(), "nlmcl-loader-update-" + Guid.NewGuid().ToString("N"));
@@ -612,7 +672,7 @@ namespace NLMCL.Tests
                 Assert.Equal("5.0.0", manifest!.VersionId);
 
                 string[] staging = Directory.GetDirectories(
-                    Path.Combine(mc, "versions"), "*.nlmcl-staging-*", SearchOption.TopDirectoryOnly);
+                    Path.Combine(mc, "versions"), "~.nlmcl-staging-*", SearchOption.TopDirectoryOnly);
                 Assert.Empty(staging);
             }
             finally

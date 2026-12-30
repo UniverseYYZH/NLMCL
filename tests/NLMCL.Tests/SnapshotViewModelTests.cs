@@ -36,7 +36,7 @@ namespace NLMCL.Tests
                     DateTimeOffset.Now,
                     1024,
                     3,
-                    new[] { "saves" });
+                    new[] { "saves" }, minecraftDirectory);
                 Items.Insert(0, info);
                 return Task.FromResult(info);
             }
@@ -102,7 +102,7 @@ namespace NLMCL.Tests
         {
             FakeSnapshots snapshots = new FakeSnapshots();
             snapshots.Items.Add(new SnapshotInfo(
-                "s1", "1.20.1", "1.20.1", "别删我", DateTimeOffset.Now, 1024, 1, new[] { "saves" }));
+                "s1", "1.20.1", "1.20.1", "别删我", DateTimeOffset.Now, 1024, 1, new[] { "saves" }, @"C:\Temp\roaming\.minecraft"));
 
             FakeDialogs dialogs = new FakeDialogs(false);
             MainViewModel vm = TestSupport.CreateMain(
@@ -125,7 +125,7 @@ namespace NLMCL.Tests
         {
             FakeSnapshots snapshots = new FakeSnapshots();
             snapshots.Items.Add(new SnapshotInfo(
-                "s1", "1.20.1", "1.20.1", "回滚点", DateTimeOffset.Now, 1024, 1, new[] { "saves" }));
+                "s1", "1.20.1", "1.20.1", "回滚点", DateTimeOffset.Now, 1024, 1, new[] { "saves" }, @"C:\Temp\roaming\.minecraft"));
 
             FakeDialogs dialogs = new FakeDialogs(false);
             MainViewModel vm = TestSupport.CreateMain(
@@ -196,7 +196,7 @@ namespace NLMCL.Tests
         {
             FakeSnapshots snapshots = new FakeSnapshots();
             snapshots.Items.Add(new SnapshotInfo(
-                "s1", "1.20.1", "1.20.1", "世界页可见", DateTimeOffset.Now, 1024, 1, new[] { "saves" }));
+                "s1", "1.20.1", "1.20.1", "世界页可见", DateTimeOffset.Now, 1024, 1, new[] { "saves" }, @"C:\Temp\roaming\.minecraft"));
 
             MainViewModel vm = TestSupport.CreateMain(
                 new OneVersionCatalog(), new AppPaths(@"C:\Temp\roaming"), snapshotService: snapshots);

@@ -497,7 +497,9 @@ namespace NLMCL.Tests
             IModpackUpdateService? modpackUpdates = null,
             IModpackInstaller? modpackInstaller = null,
             PclMigrationProbe? pclMigration = null,
-            IInstancePackageService? instancePackages = null)
+            IInstancePackageService? instancePackages = null,
+            IVersionManager? versionManager = null,
+            IFabricLoaderCatalog? fabricCatalog = null)
         {
             return new MainViewModel(
                 catalog,
@@ -536,7 +538,9 @@ namespace NLMCL.Tests
                 modpackUpdates: modpackUpdates,
                 modpackInstaller: modpackInstaller,
                 pclMigration: pclMigration,
-                instancePackages: instancePackages);
+                instancePackages: instancePackages,
+                versionManager: versionManager,
+                fabricCatalog: fabricCatalog);
         }
         internal sealed class NoopResourceCatalog : IResourceCatalog
         {

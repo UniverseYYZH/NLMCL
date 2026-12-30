@@ -18,6 +18,8 @@ namespace NLMCL.Core.Versions
     public sealed class VersionManager : IVersionManager
     {
         private static readonly char[] Forbidden = Path.GetInvalidFileNameChars();
+        private const string CopyPrefix = ".nlmcl-copy-";
+        private const string OwnerSuffix = ".owner";
 
         public Task RenameAsync(
             string minecraftDirectory, string folder, string newName, CancellationToken cancellationToken)
@@ -28,8 +30,24 @@ namespace NLMCL.Core.Versions
             string source = Path.Combine(versions, folder);
             string target = Path.Combine(versions, newName);
 
+            string json = PrepareJson(source, folder, newName);
             Directory.Move(source, target);
-            RenameJson(target, folder, newName);
+            try
+            {
+                WriteRenamedJson(target, folder, newName, json);
+            }
+            catch (Exception failure)
+            {
+                try
+                {
+                    Directory.Move(target, source);
+                }
+                catch (Exception rollback)
+                {
+                    throw new AggregateException("重命名失败，无法移回原目录，请检查：" + target, failure, rollback);
+                }
+                throw;
+            }
 
             return Task.CompletedTask;
         }
@@ -43,10 +61,50 @@ namespace NLMCL.Core.Versions
             string source = Path.Combine(versions, folder);
             string target = Path.Combine(versions, newName);
 
-            CopyDirectory(source, target);
-            RenameJson(target, folder, newName);
+            string json = PrepareJson(source, folder, newName);
+            string staging = Path.Combine(minecraftDirectory, CopyPrefix + Guid.NewGuid().ToString("N"));
+            string owner = staging + OwnerSuffix;
+            // 旁文件随进程退出释放锁，发布时不会被移入实例。
+            var lease = new FileStream(owner, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            try
+            {
+                byte[] marker = Encoding.ASCII.GetBytes(Path.GetFileName(staging));
+                lease.Write(marker, 0, marker.Length);
+                lease.Flush();
+                CopyAndPublish(source, staging, target, folder, newName, json);
+            }
+            finally
+            {
+                lease.Dispose();
+                if (!Directory.Exists(staging))
+                    TryRemoveOwner(owner);
+            }
 
             return Task.FromResult(newName);
+        }
+
+        private static void CopyAndPublish(string source, string staging, string target, string folder, string newName, string json)
+        {
+            Directory.CreateDirectory(staging);
+            try
+            {
+                CopyDirectory(source, staging);
+                WriteRenamedJson(staging, folder, newName, json);
+                Directory.Move(staging, target);
+            }
+            catch (Exception failure)
+            {
+                try
+                {
+                    DeleteCopy(staging);
+                }
+                catch (Exception cleanup)
+                {
+                    throw new AggregateException("复制失败，无法清理临时目录：" + staging, failure, cleanup);
+                }
+                throw;
+            }
+
         }
 
         public Task DeleteAsync(string minecraftDirectory, string folder, CancellationToken cancellationToken)
@@ -75,6 +133,63 @@ namespace NLMCL.Core.Versions
             Directory.Delete(target, recursive: true);
 
             return Task.CompletedTask;
+        }
+
+        public static int CleanupAbandonedCopies(string minecraftDirectory)
+        {
+            if (string.IsNullOrWhiteSpace(minecraftDirectory) || !Directory.Exists(minecraftDirectory))
+                return 0;
+
+            int removed = 0;
+            string[] owners;
+            try
+            {
+                owners = Directory.GetFiles(minecraftDirectory, CopyPrefix + "*" + OwnerSuffix);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                return 0;
+            }
+            foreach (string owner in owners)
+            {
+                if (!owner.EndsWith(OwnerSuffix, StringComparison.Ordinal)) continue;
+                string directory = owner.Substring(0, owner.Length - OwnerSuffix.Length);
+                string name = Path.GetFileName(directory);
+                if (!IsCopyStagingName(name))
+                    continue;
+                try
+                {
+                    if ((File.GetAttributes(owner) & FileAttributes.ReparsePoint) != 0) continue;
+                    using (var lease = new FileStream(owner, FileMode.Open, FileAccess.Read, FileShare.None))
+                    {
+                        if (lease.Length != name.Length) continue;
+                        using var reader = new StreamReader(lease, Encoding.ASCII);
+                        if (reader.ReadToEnd() != name) continue;
+                        if (Directory.Exists(directory))
+                        {
+                            DeleteCopy(directory);
+                            removed++;
+                        }
+                    }
+                    TryRemoveOwner(owner);
+                }
+                catch (IOException)
+                {
+                }
+                catch (UnauthorizedAccessException)
+                {
+                }
+            }
+            return removed;
+        }
+
+        private static void TryRemoveOwner(string owner)
+        {
+            try { File.Delete(owner); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                // 已发布的实例不受影响，下次扫描重试。
+            }
         }
 
         public bool IsNameAvailable(string minecraftDirectory, string name, string? ignoreFolder = null)
@@ -147,15 +262,14 @@ namespace NLMCL.Core.Versions
             }
         }
 
-        /// <summary>把目录里的 <c>&lt;old&gt;.json</c> 改名，并把 id 改成新名字。</summary>
-        private static void RenameJson(string instanceDirectory, string oldName, string newName)
+        private static string PrepareJson(string instanceDirectory, string oldName, string newName)
         {
             string oldJson = Path.Combine(instanceDirectory, oldName + ".json");
             string newJson = Path.Combine(instanceDirectory, newName + ".json");
 
-            if (!File.Exists(oldJson))
+            if (File.Exists(newJson) || Directory.Exists(newJson))
             {
-                return;
+                throw new IOException("实例内已存在同名文件或目录：" + newJson);
             }
 
             JObject json;
@@ -164,18 +278,43 @@ namespace NLMCL.Core.Versions
             {
                 json = JObject.Parse(File.ReadAllText(oldJson));
             }
-            catch (Exception ex)
+            catch (FileNotFoundException ex)
             {
-                throw new InvalidDataException("版本 JSON 无法解析，已中止改名：" + oldJson, ex);
+                throw new InvalidDataException("缺少版本 JSON：" + oldJson, ex);
+            }
+            catch (Newtonsoft.Json.JsonException ex)
+            {
+                throw new InvalidDataException("版本 JSON 无法解析：" + oldJson, ex);
             }
 
             json["id"] = newName;
 
-            File.WriteAllText(newJson, json.ToString(), new UTF8Encoding(false));
+            return json.ToString();
+        }
 
-            if (!string.Equals(oldJson, newJson, StringComparison.OrdinalIgnoreCase))
+        private static void WriteRenamedJson(string directory, string oldName, string newName, string json)
+        {
+            string newJson = Path.Combine(directory, newName + ".json");
+            // 只清理本次独占创建的文件，旧 JSON 保留到写入并关闭成功。
+            var stream = new FileStream(newJson, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            try
             {
-                File.Delete(oldJson);
+                using (stream)
+                using (var writer = new StreamWriter(stream, new UTF8Encoding(false)))
+                    writer.Write(json);
+                File.Delete(Path.Combine(directory, oldName + ".json"));
+            }
+            catch (Exception failure)
+            {
+                try
+                {
+                    File.Delete(newJson);
+                }
+                catch (Exception cleanup)
+                {
+                    throw new AggregateException("版本 JSON 更新失败，无法清理：" + newJson, failure, cleanup);
+                }
+                throw;
             }
         }
 
@@ -192,6 +331,33 @@ namespace NLMCL.Core.Versions
             {
                 CopyDirectory(directory, Path.Combine(target, Path.GetFileName(directory)));
             }
+        }
+
+        private static void DeleteCopy(string path)
+        {
+            if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+                throw new IOException("跳过重解析点：" + path);
+            foreach (string directory in Directory.GetDirectories(path))
+                DeleteCopy(directory);
+            foreach (string file in Directory.GetFiles(path))
+            {
+                FileAttributes attributes = File.GetAttributes(file);
+                if ((attributes & FileAttributes.ReparsePoint) != 0)
+                    throw new IOException("跳过重解析点：" + file);
+                if ((attributes & FileAttributes.ReadOnly) != 0)
+                    File.SetAttributes(file, attributes & ~FileAttributes.ReadOnly);
+                File.Delete(file);
+            }
+            Directory.Delete(path);
+        }
+
+        private static bool IsCopyStagingName(string name)
+        {
+            if (!name.StartsWith(CopyPrefix, StringComparison.Ordinal))
+                return false;
+            string suffix = name.Substring(CopyPrefix.Length);
+            return suffix.Length == 32 && suffix.All(ch =>
+                (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f'));
         }
     }
 }

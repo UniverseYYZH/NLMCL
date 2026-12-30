@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using NLMCL.Abstractions;
 using NLMCL.App.ViewModels;
+using NLMCL.Core.Versions;
 using Xunit;
 
 namespace NLMCL.Tests
@@ -368,6 +370,73 @@ namespace NLMCL.Tests
                 {
                 }
             }
+        }
+
+        [Fact]
+        public async Task Manual_directory_switch_clears_selection_and_prevents_deleting_either_pack()
+        {
+            string root = TestSupport.CreateTemporaryDirectory("nlmcl-delete-switch-");
+            string a = Path.Combine(root, "A");
+            string b = Path.Combine(root, "B");
+            string packA = Path.Combine(a, "versions", "Pack");
+            string packB = Path.Combine(b, "versions", "Pack");
+            Directory.CreateDirectory(packA);
+            Directory.CreateDirectory(packB);
+            string markerA = Path.Combine(packA, "a.txt");
+            string markerB = Path.Combine(packB, "b.txt");
+            File.WriteAllText(markerA, "original A");
+            File.WriteAllText(markerB, "original B");
+
+            var settings = new TestSupport.FakeAppSettings();
+            settings.Current.GameDirectory = a;
+            settings.Current.GameDirectories = new List<string> { a, b };
+            MainViewModel vm = TestSupport.CreateMain(
+                new PackCatalog(), new NLMCL.Core.AppPaths(root, portable: true),
+                dialogs: new ConfirmDeletion(), appSettings: settings, versionManager: new VersionManager());
+            await vm.InitializeAsync();
+            Assert.Equal(a, vm.CurrentGameDirectory);
+            Assert.Equal(packA, vm.SelectedVersion?.InstancePath);
+            Assert.Contains(vm.Versions, item => item.InstancePath == packB);
+
+            vm.SelectedGameDirectory = b;
+            Assert.Equal(b, vm.CurrentGameDirectory);
+            Assert.Null(vm.SelectedVersion);
+            Assert.False(vm.HasSelection);
+            await vm.DeleteVersionAsync();
+
+            Assert.Multiple(
+                () => Assert.True(Directory.Exists(packA), packA),
+                () => Assert.True(Directory.Exists(packB), packB),
+                () => Assert.Equal("original A", File.Exists(markerA) ? File.ReadAllText(markerA) : null),
+                () => Assert.Equal("original B", File.Exists(markerB) ? File.ReadAllText(markerB) : null));
+
+            VersionItem selectedB = vm.Versions.Single(item => item.InstancePath == packB);
+            vm.SelectVersion(selectedB);
+            Assert.Equal(b, vm.CurrentGameDirectory);
+            Assert.Same(selectedB, vm.SelectedVersion);
+            Assert.True(vm.HasSelection);
+
+            await vm.DeleteVersionAsync();
+
+            Assert.False(Directory.Exists(packB));
+            Assert.True(Directory.Exists(packA));
+            Assert.Equal("original A", File.ReadAllText(markerA));
+        }
+
+        private sealed class ConfirmDeletion : IDialogService
+        {
+            public bool Confirm(string title, string message) => true;
+            public string? Prompt(string title, string message, string? initialValue = null) => null;
+        }
+
+        private sealed class PackCatalog : IVersionCatalog
+        {
+            public Task<IReadOnlyList<MinecraftVersion>> GetInstalledAsync(
+                string minecraftDirectory, CancellationToken cancellationToken)
+                => Task.FromResult<IReadOnlyList<MinecraftVersion>>(
+                    Directory.Exists(Path.Combine(minecraftDirectory, "versions", "Pack"))
+                        ? new[] { new MinecraftVersion("Pack", "Pack", VersionKind.Release, null) }
+                        : Array.Empty<MinecraftVersion>());
         }
 
         private sealed class MultiCatalog : IVersionCatalog

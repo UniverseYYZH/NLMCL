@@ -19,8 +19,8 @@
                 <Setter Property="Background" Value="{DynamicResource Card}" />
                 <Setter Property="Foreground" Value="{DynamicResource Muted}" />
                 <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
-                <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="Padding" Value="12,9" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Padding" Value="12,7" />
                 <Setter Property="Margin" Value="0,0,0,4" />
                 <Setter Property="Cursor" Value="Hand" />
                 <Setter Property="FontSize" Value="13" />
@@ -41,7 +41,7 @@
                                 <Trigger Property="IsChecked" Value="True">
                                     <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AmberBg}" />
                                     <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AmberBorder}" />
-                                    <Setter Property="Foreground" Value="{DynamicResource Text}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource Amber}" />
                                     <Setter Property="FontWeight" Value="SemiBold" />
                                 </Trigger>
                             </ControlTemplate.Triggers>
@@ -72,20 +72,19 @@
 
             <StackPanel Grid.Column="0">
                 <TextBlock Text="PREFERENCES  /  LOCAL ONLY" FontFamily="{DynamicResource MonoFont}"
-                           FontSize="10.5" Foreground="{DynamicResource Faint}" />
+                           FontSize="11" Foreground="{DynamicResource Faint}" />
                 <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
-                    <Border Width="40" Height="40" Background="{DynamicResource PrimarySoft}"
+                    <Border Width="34" Height="34" Background="{DynamicResource PrimarySoft}"
                             BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
                             CornerRadius="10" Margin="0,0,11,0" VerticalAlignment="Center">
-                        <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="20"
-                                   Foreground="{DynamicResource Primary}"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Path Style="{StaticResource LineIcon}" Data="{StaticResource IconSettings}"
+                                   Width="20" Height="20" />
                     </Border>
-                    <TextBlock Text="设置" FontFamily="{DynamicResource DisplayFont}" FontSize="40"
+                    <TextBlock Text="设置" FontFamily="{DynamicResource DisplayFont}" FontSize="26" FontWeight="Bold"
                                Foreground="{DynamicResource Text}" VerticalAlignment="Center" />
-                    <TextBlock Text="PREFERENCES" FontFamily="{DynamicResource DisplayFont}" FontStyle="Italic"
-                               FontSize="22" Foreground="{DynamicResource Faint}"
-                               Margin="11,13,0,0" VerticalAlignment="Center" />
+                    <TextBlock Text="PREFERENCES" FontFamily="{DynamicResource DisplayFont}" FontWeight="SemiBold"
+                               FontSize="11" Foreground="{DynamicResource Faint}"
+                               Margin="9,5,0,0" VerticalAlignment="Center" />
                 </StackPanel>
                 <TextBlock Text="通用、游戏与 Java、外观、下载、日志诊断、数据备份。所有设置只保存在本机。"
                            FontSize="13" Foreground="{DynamicResource Muted}" Margin="0,7,0,0"
@@ -107,7 +106,7 @@
 
         <!-- 全宽搜索 -->
         <Border Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource CardStyle}"
-                Padding="16,11" Margin="0,0,0,12">
+                Padding="12,8" Margin="0,0,0,12">
             <StackPanel>
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -115,8 +114,8 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="15"
-                           Foreground="{DynamicResource Primary}" VerticalAlignment="Center" Margin="1,0,9,0" />
+                <Path Grid.Column="0" Style="{StaticResource LineIcon}" Data="{StaticResource IconSearch}"
+                           Width="15" Height="15" Margin="1,0,9,0" />
                 <Border Grid.Column="1" x:Name="SearchBorder" Background="{DynamicResource Surface}"
                         BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
                         CornerRadius="8" Padding="10,7">
@@ -148,8 +147,9 @@
         <!-- 左侧设置分组 -->
         <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource CardStyle}" Padding="11,12"
                 Margin="0,0,14,0" VerticalAlignment="Top">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel>
-                <TextBlock Text="设置分组" FontSize="9.5" Foreground="{DynamicResource Muted}"
+                <TextBlock Text="设置分组" FontSize="11" Foreground="{DynamicResource Muted}"
                            Margin="4,0,0,8" />
                 <ToggleButton Style="{StaticResource SettingsFilterToggle}"
                               HorizontalContentAlignment="Left"
@@ -157,8 +157,8 @@
                               Command="{Binding SelectSettingsGroupCommand}" CommandParameter=""
                               IsChecked="{Binding IsAllGroupActive, Mode=OneWay}">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE71D;" FontFamily="Segoe MDL2 Assets" FontSize="12"
-                                   Width="18" VerticalAlignment="Center" />
+                        <Path Style="{StaticResource LineIcon}" Data="{StaticResource IconVersions}"
+                                   Width="14" Height="14" Margin="0,0,7,0" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
                         <TextBlock Text="全部" VerticalAlignment="Center" />
                     </StackPanel>
                 </ToggleButton>
@@ -168,8 +168,8 @@
                               Command="{Binding SelectSettingsGroupCommand}" CommandParameter="general"
                               IsChecked="{Binding IsGeneralGroupActive, Mode=OneWay}">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="12"
-                                   Width="18" VerticalAlignment="Center" />
+                        <Path Style="{StaticResource LineIcon}" Data="{StaticResource IconSettings}"
+                                   Width="14" Height="14" Margin="0,0,7,0" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
                         <TextBlock Text="通用" VerticalAlignment="Center" />
                     </StackPanel>
                 </ToggleButton>
@@ -179,8 +179,8 @@
                               Command="{Binding SelectSettingsGroupCommand}" CommandParameter="game"
                               IsChecked="{Binding IsGameGroupActive, Mode=OneWay}">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE7FC;" FontFamily="Segoe MDL2 Assets" FontSize="12"
-                                   Width="18" VerticalAlignment="Center" />
+                        <Path Style="{StaticResource LineIcon}" Data="{StaticResource IconGame}"
+                                   Width="14" Height="14" Margin="0,0,7,0" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
                         <TextBlock Text="游戏与 Java" VerticalAlignment="Center" />
                     </StackPanel>
                 </ToggleButton>
@@ -190,8 +190,8 @@
                               Command="{Binding SelectSettingsGroupCommand}" CommandParameter="appearance"
                               IsChecked="{Binding IsAppearanceGroupActive, Mode=OneWay}">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE790;" FontFamily="Segoe MDL2 Assets" FontSize="12"
-                                   Width="18" VerticalAlignment="Center" />
+                        <Path Style="{StaticResource LineIcon}" Data="{StaticResource IconDisplay}"
+                                   Width="14" Height="14" Margin="0,0,7,0" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
                         <TextBlock Text="外观" VerticalAlignment="Center" />
                     </StackPanel>
                 </ToggleButton>
@@ -201,8 +201,8 @@
                               Command="{Binding SelectSettingsGroupCommand}" CommandParameter="download"
                               IsChecked="{Binding IsDownloadGroupActive, Mode=OneWay}">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" FontSize="12"
-                                   Width="18" VerticalAlignment="Center" />
+                        <Path Style="{StaticResource LineIcon}" Data="{StaticResource IconDownload}"
+                                   Width="14" Height="14" Margin="0,0,7,0" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
                         <TextBlock Text="下载与网络" VerticalAlignment="Center" />
                     </StackPanel>
                 </ToggleButton>
@@ -212,8 +212,8 @@
                               Command="{Binding SelectSettingsGroupCommand}" CommandParameter="logs"
                               IsChecked="{Binding IsLogsGroupActive, Mode=OneWay}">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE9D9;" FontFamily="Segoe MDL2 Assets" FontSize="12"
-                                   Width="18" VerticalAlignment="Center" />
+                        <Path Style="{StaticResource LineIcon}" Data="{StaticResource IconLaunch}"
+                                   Width="14" Height="14" Margin="0,0,7,0" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
                         <TextBlock Text="日志与诊断" VerticalAlignment="Center" />
                     </StackPanel>
                 </ToggleButton>
@@ -223,12 +223,13 @@
                               Command="{Binding SelectSettingsGroupCommand}" CommandParameter="data"
                               IsChecked="{Binding IsDataGroupActive, Mode=OneWay}">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE74E;" FontFamily="Segoe MDL2 Assets" FontSize="12"
-                                   Width="18" VerticalAlignment="Center" />
+                        <Path Style="{StaticResource LineIcon}" Data="{StaticResource IconArchive}"
+                                   Width="14" Height="14" Margin="0,0,7,0" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
                         <TextBlock Text="数据与备份" VerticalAlignment="Center" />
                     </StackPanel>
                 </ToggleButton>
             </StackPanel>
+            </ScrollViewer>
         </Border>
 
         <ScrollViewer Grid.Row="2" Grid.Column="1" VerticalScrollBarVisibility="Auto"
@@ -241,10 +242,10 @@
             <StackPanel>
                 <TextBlock Text="设置文件只读" FontSize="12" FontWeight="SemiBold"
                            Foreground="{DynamicResource Amber}" />
-                <TextBlock Text="{Binding SettingsReadOnlyWarning}" FontSize="10"
+                <TextBlock Text="{Binding SettingsReadOnlyWarning}" FontSize="11"
                            Foreground="{DynamicResource Text}" TextWrapping="Wrap" Margin="0,5,0,0" />
                 <TextBlock Text="当前版本会继续使用已读取的值，但不会写回 settings.json。"
-                           FontSize="9.5" Foreground="{DynamicResource Faint}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                           FontSize="11" Foreground="{DynamicResource Faint}" TextWrapping="Wrap" Margin="0,4,0,0" />
             </StackPanel>
         </Border>
 
@@ -257,60 +258,60 @@
                     <Border Background="{DynamicResource PrimarySoft}" CornerRadius="8"
                             Padding="7,2" Margin="8,0,0,0" VerticalAlignment="Center"
                             Visibility="{Binding IsPortableMode, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="便携模式" FontSize="9" Foreground="{DynamicResource Primary}" />
+                        <TextBlock Text="便携模式" FontSize="11" Foreground="{DynamicResource Primary}" />
                     </Border>
                     <TextBlock Text="实际会使用的默认值；下面才是具体设置项。"
-                               FontSize="10" Foreground="{DynamicResource Muted}"
+                               FontSize="11" Foreground="{DynamicResource Muted}"
                                Margin="10,2,0,0" VerticalAlignment="Center" />
                 </StackPanel>
 
                 <UniformGrid Columns="3" Margin="0,12,0,0">
                     <StackPanel Margin="0,0,12,12">
-                        <TextBlock Text="游戏目录" FontSize="10.5" Foreground="{DynamicResource Faint}" />
+                        <TextBlock Text="游戏目录" FontSize="11" Foreground="{DynamicResource Faint}" />
                         <TextBlock Text="{Binding CurrentGameDirectory}" FontSize="12.5" FontWeight="SemiBold"
                                    Foreground="{DynamicResource Text}" Margin="0,4,0,0"
                                    TextTrimming="CharacterEllipsis"
                                    ToolTip="{Binding CurrentGameDirectory}" />
-                        <TextBlock Text="{Binding GameDirectoryDiskText}" FontSize="10"
+                        <TextBlock Text="{Binding GameDirectoryDiskText}" FontSize="11"
                                    Foreground="{DynamicResource Muted}" Margin="0,3,0,0"
                                    TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                     <StackPanel Margin="0,0,12,12">
-                        <TextBlock Text="默认 Java" FontSize="10.5" Foreground="{DynamicResource Faint}" />
+                        <TextBlock Text="默认 Java" FontSize="11" Foreground="{DynamicResource Faint}" />
                         <TextBlock Text="{Binding EffectiveJavaText}" FontSize="12.5" FontWeight="SemiBold"
                                    Foreground="{DynamicResource Text}" Margin="0,4,0,0"
                                    TextTrimming="CharacterEllipsis"
                                    ToolTip="{Binding EffectiveJavaText}" />
-                        <TextBlock Text="{Binding EffectiveJavaDetailText}" FontSize="9.5"
+                        <TextBlock Text="{Binding EffectiveJavaDetailText}" FontSize="11"
                                    Foreground="{DynamicResource Muted}" Margin="0,3,0,0"
                                    TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                     <StackPanel Margin="0,0,12,12">
-                        <TextBlock Text="实例内存" FontSize="10.5" Foreground="{DynamicResource Faint}" />
+                        <TextBlock Text="实例内存" FontSize="11" Foreground="{DynamicResource Faint}" />
                         <TextBlock Text="{Binding DefaultMemoryMb, StringFormat={}{0} MB}"
                                    FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource Text}"
                                    Margin="0,4,0,0" />
-                        <TextBlock Text="新实例默认" FontSize="9.5" Foreground="{DynamicResource Muted}"
+                        <TextBlock Text="新实例默认" FontSize="11" Foreground="{DynamicResource Muted}"
                                    Margin="0,3,0,0" />
                     </StackPanel>
                     <StackPanel Margin="0,0,12,12">
-                        <TextBlock Text="下载" FontSize="10.5" Foreground="{DynamicResource Faint}" />
+                        <TextBlock Text="下载" FontSize="11" Foreground="{DynamicResource Faint}" />
                         <TextBlock FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource Text}"
                                    Margin="0,4,0,0" TextTrimming="CharacterEllipsis">
                             <Run Text="{Binding DownloadSourceText, Mode=OneWay}" />
                         </TextBlock>
-                        <TextBlock FontSize="9.5" Foreground="{DynamicResource Muted}" Margin="0,3,0,0"
+                        <TextBlock FontSize="11" Foreground="{DynamicResource Muted}" Margin="0,3,0,0"
                                    TextTrimming="CharacterEllipsis">
                             <Run Text="{Binding SelectedThreads, Mode=OneWay}" /><Run Text=" 线程 · " /><Run Text="{Binding SelectedSpeedLimit, Mode=OneWay}" />
                         </TextBlock>
                     </StackPanel>
                     <StackPanel Margin="0,0,12,12">
-                        <TextBlock Text="日志目录" FontSize="10.5" Foreground="{DynamicResource Faint}" />
+                        <TextBlock Text="日志目录" FontSize="11" Foreground="{DynamicResource Faint}" />
                         <TextBlock Text="{Binding LogDirectory}" FontSize="12.5" FontWeight="SemiBold"
                                    Foreground="{DynamicResource Text}" Margin="0,4,0,0"
                                    TextTrimming="CharacterEllipsis"
                                    ToolTip="{Binding LogDirectory}" />
-                        <TextBlock Text="logs · last-launch" FontSize="9.5"
+                        <TextBlock Text="logs · last-launch" FontSize="11"
                                    Foreground="{DynamicResource Muted}" Margin="0,3,0,0" />
                     </StackPanel>
                 </UniformGrid>
@@ -341,7 +342,7 @@
                 <TextBlock Text="启动页面" FontSize="13" FontWeight="SemiBold"
                            Foreground="{DynamicResource Text}" />
                 <TextBlock Text="作用域：全局 · 生效：下次启动"
-                           FontSize="9.5" Foreground="{DynamicResource Faint}" Margin="0,4,0,0" />
+                           FontSize="11" Foreground="{DynamicResource Faint}" Margin="0,4,0,0" />
 
                 <ComboBox ItemsSource="{Binding DefaultPageOptions}"
                           SelectedItem="{Binding SelectedDefaultPage}"
@@ -350,7 +351,7 @@
                           Margin="0,10,0,0" Padding="8,5" />
 
                 <TextBlock Text="「上次页面」会记住全部 9 个顶层页面的最后位置。"
-                           FontSize="9.5" Foreground="{DynamicResource Faint}"
+                           FontSize="11" Foreground="{DynamicResource Faint}"
                            Margin="0,8,0,0" TextWrapping="Wrap" />
             </StackPanel>
         </Border>
@@ -368,7 +369,7 @@
                 <TextBlock Text="关闭窗口行为" FontSize="13" FontWeight="SemiBold"
                            Foreground="{DynamicResource Text}" />
                 <TextBlock Text="作用域：全局 · 生效：立即"
-                           FontSize="9.5" Foreground="{DynamicResource Faint}" Margin="0,4,0,0" />
+                           FontSize="11" Foreground="{DynamicResource Faint}" Margin="0,4,0,0" />
 
                 <ComboBox ItemsSource="{Binding CloseBehaviorOptions}"
                           SelectedItem="{Binding SelectedCloseBehavior}"
@@ -377,7 +378,7 @@
                           Margin="0,10,0,0" Padding="8,5" />
 
                 <TextBlock Text="游戏仍在运行时关闭窗口会先确认；选择「最小化到托盘」时不会退出游戏。"
-                           FontSize="9.5" Foreground="{DynamicResource Faint}"
+                           FontSize="11" Foreground="{DynamicResource Faint}"
                            Margin="0,8,0,0" TextWrapping="Wrap" />
             </StackPanel>
         </Border>
@@ -406,17 +407,17 @@
             <StackPanel>
                 <TextBlock Text="游戏目录" FontSize="13" FontWeight="SemiBold"
                            Foreground="{DynamicResource Text}" />
-                <TextBlock Text="作用域：全局 · 生效：立即" FontSize="9.5"
+                <TextBlock Text="作用域：全局 · 生效：立即" FontSize="11"
                            Foreground="{DynamicResource Faint}" Margin="0,4,0,0" />
 
                 <Border Background="{DynamicResource Surface}" Margin="0,10,0,0"
                         BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
                         CornerRadius="6" Padding="8,5">
-                    <TextBlock Text="{Binding CurrentGameDirectory}" FontSize="10.5"
+                    <TextBlock Text="{Binding CurrentGameDirectory}" FontSize="11"
                                Foreground="{DynamicResource Text}" TextTrimming="CharacterEllipsis" />
                 </Border>
 
-                <TextBlock Text="{Binding GameDirectoryDiskText}" FontSize="9.5"
+                <TextBlock Text="{Binding GameDirectoryDiskText}" FontSize="11"
                            Foreground="{DynamicResource Faint}" Margin="0,6,0,0" />
 
                 <Grid Margin="0,10,0,0">
@@ -424,13 +425,13 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="已添加" FontSize="10.5" VerticalAlignment="Center"
+                    <TextBlock Text="已添加" FontSize="11" VerticalAlignment="Center"
                                Foreground="{DynamicResource Muted}" Margin="0,0,10,0" />
                     <ComboBox Grid.Column="1" ItemsSource="{Binding GameDirectories}"
                               SelectedItem="{Binding SelectedGameDirectory, Mode=TwoWay}"
                               ToolTip="{Binding SelectedGameDirectory}"
                               AutomationProperties.Name="切换已添加的游戏目录"
-                              FontSize="10.5" Padding="7,4" Height="30"
+                              FontSize="11" Padding="7,4" Height="30"
                               Width="430" HorizontalAlignment="Left"
                               Background="{DynamicResource Surface}"
                               Foreground="{DynamicResource Text}"
@@ -460,7 +461,7 @@
                 </StackPanel>
 
                 <TextBlock Text="换了目录会重新扫描版本列表；存档、mods 都跟着目录走。"
-                           FontSize="9.5" Foreground="{DynamicResource Faint}"
+                           FontSize="11" Foreground="{DynamicResource Faint}"
                            Margin="0,8,0,0" TextWrapping="Wrap" />
 
                 <Border Margin="0,10,0,0" Padding="14,12"
@@ -471,25 +472,25 @@
                     <StackPanel>
                         <TextBlock Text="从 PCL 迁移" FontSize="12" FontWeight="SemiBold"
                                    Foreground="{DynamicResource Text}" />
-                        <TextBlock Text="{Binding PclMigrationPath}" FontSize="9.5"
+                        <TextBlock Text="{Binding PclMigrationPath}" FontSize="11"
                                    Foreground="{DynamicResource Muted}" Margin="0,4,0,0"
                                    TextTrimming="CharacterEllipsis" ToolTip="{Binding PclMigrationPath}" />
-                        <TextBlock Text="{Binding PclMigrationResult}" FontSize="10"
+                        <TextBlock Text="{Binding PclMigrationResult}" FontSize="11"
                                    Foreground="{DynamicResource Text}" Margin="0,6,0,0"
                                    TextWrapping="Wrap" />
-                        <TextBlock Text="{Binding PclMigrationError}" FontSize="9.5"
+                        <TextBlock Text="{Binding PclMigrationError}" FontSize="11"
                                    Foreground="{DynamicResource Error}" Margin="0,4,0,0"
                                    TextWrapping="Wrap"
                                    Visibility="{Binding HasPclMigrationError, Converter={StaticResource BoolToVisibility}}" />
                         <TextBlock Text="该目录已在已添加列表中；点击“接入并切换”只会切换当前目录。"
-                                   FontSize="9.5" Foreground="{DynamicResource Muted}" Margin="0,4,0,0"
+                                   FontSize="11" Foreground="{DynamicResource Muted}" Margin="0,4,0,0"
                                    TextWrapping="Wrap"
                                    Visibility="{Binding PclMigrationAlreadyAdded, Converter={StaticResource BoolToVisibility}}" />
-                        <TextBlock Text="{Binding EnvironmentWarning}" FontSize="9.5"
+                        <TextBlock Text="{Binding EnvironmentWarning}" FontSize="11"
                                    Foreground="{DynamicResource Amber}" Margin="0,4,0,0"
                                    TextWrapping="Wrap"
                                    Visibility="{Binding HasEnvironmentWarning, Converter={StaticResource BoolToVisibility}}" />
-                        <TextBlock Text="{Binding PclMigrationStatus}" FontSize="9.5"
+                        <TextBlock Text="{Binding PclMigrationStatus}" FontSize="11"
                                    Foreground="{DynamicResource Primary}" Margin="0,4,0,0"
                                    TextWrapping="Wrap" />
                         <WrapPanel Margin="0,8,0,0">
@@ -504,7 +505,7 @@
                                     Command="{Binding ClosePclMigrationCommand}" />
                         </WrapPanel>
                         <TextBlock Text="只读取并切换到该目录，不复制、不移动、不删除任何文件。"
-                                   FontSize="9" Foreground="{DynamicResource Faint}" Margin="0,6,0,0"
+                                   FontSize="11" Foreground="{DynamicResource Faint}" Margin="0,6,0,0"
                                    TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>
@@ -524,7 +525,7 @@
                 <TextBlock Text="Java 运行时" FontSize="13" FontWeight="SemiBold"
                            Foreground="{DynamicResource Text}" />
                 <TextBlock Text="作用域：全局（所有实例）· 生效：下次启动"
-                           FontSize="9.5" Foreground="{DynamicResource Faint}" Margin="0,3,0,0" />
+                           FontSize="11" Foreground="{DynamicResource Faint}" Margin="0,3,0,0" />
 
                 <ItemsControl ItemsSource="{Binding JavaOptions}" Margin="0,10,0,0"
                               ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -535,7 +536,7 @@
                                          IsChecked="{Binding IsSelected, Mode=TwoWay}">
                                 <StackPanel>
                                     <TextBlock Text="{Binding Title}" FontSize="11" />
-                                    <TextBlock Text="{Binding Subtitle}" FontSize="9"
+                                    <TextBlock Text="{Binding Subtitle}" FontSize="11"
                                                Foreground="{DynamicResource Faint}"
                                                TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
@@ -551,12 +552,12 @@
                     <Button Content="添加 Java…" Style="{StaticResource GhostButton}" Padding="12,6"
                             Margin="8,0,0,0" Command="{Binding AddJavaCommand}"
                             ToolTip="手动选择一个 javaw.exe / java.exe" />
-                    <TextBlock Text="{Binding JavaStatus}" FontSize="9.5" VerticalAlignment="Center"
+                    <TextBlock Text="{Binding JavaStatus}" FontSize="11" VerticalAlignment="Center"
                                Foreground="{DynamicResource Faint}" Margin="10,0,0,0"
                                TextWrapping="Wrap" MaxWidth="320" />
                 </StackPanel>
 
-                <TextBlock Text="{Binding EffectiveJavaDetailText}" FontSize="9.5"
+                <TextBlock Text="{Binding EffectiveJavaDetailText}" FontSize="11"
                            Foreground="{DynamicResource Faint}" Margin="0,6,0,0"
                            TextWrapping="Wrap" />
             </StackPanel>
@@ -575,12 +576,12 @@
                 <TextBlock Text="新实例默认内存" FontSize="13" FontWeight="SemiBold"
                            Foreground="{DynamicResource Text}" />
                 <TextBlock Text="作用域：全局 · 生效：新实例首次启动（已有实例不受影响）"
-                           FontSize="9.5" Foreground="{DynamicResource Faint}" Margin="0,3,0,0" />
+                           FontSize="11" Foreground="{DynamicResource Faint}" Margin="0,3,0,0" />
 
                 <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                     <TextBox Width="90" Padding="8,5" FontSize="11"
                              Text="{Binding DefaultMemoryMb, UpdateSourceTrigger=PropertyChanged}" />
-                    <TextBlock Text="MB" FontSize="10.5" VerticalAlignment="Center"
+                    <TextBlock Text="MB" FontSize="11" VerticalAlignment="Center"
                                Foreground="{DynamicResource Muted}" Margin="6,0,0,0" />
                     <ItemsControl ItemsSource="{Binding MemoryPresets}" Margin="14,0,0,0">
                         <ItemsControl.ItemsPanel>
@@ -591,7 +592,7 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Button Style="{StaticResource GhostButton}" Margin="0,0,6,0"
-                                        Padding="10,4" FontSize="10" Content="{Binding}"
+                                        Padding="10,4" FontSize="11" Content="{Binding}"
                                         Command="{Binding DataContext.UseMemoryPresetCommand,
                                                   RelativeSource={RelativeSource AncestorType=Window}}"
                                         CommandParameter="{Binding}" />
@@ -601,7 +602,7 @@
                 </StackPanel>
 
                 <TextBlock Text="2048 够原版；装 100+ 模组的整合包建议 6144 以上（宝可梦服档案会自动设 6144）。已有实例可在世界库卡片里单独改。"
-                           FontSize="9.5" Foreground="{DynamicResource Faint}"
+                           FontSize="11" Foreground="{DynamicResource Faint}"
                            Margin="0,8,0,0" TextWrapping="Wrap" />
             </StackPanel>
         </Border>
@@ -618,43 +619,43 @@
             <StackPanel>
                 <TextBlock Text="默认启动参数" FontSize="13" FontWeight="SemiBold"
                            Foreground="{DynamicResource Text}" />
-                <TextBlock Text="作用域：全局（所有实例）· 生效：下次启动" FontSize="9.5"
+                <TextBlock Text="作用域：全局（所有实例）· 生效：下次启动" FontSize="11"
                            Foreground="{DynamicResource Faint}" Margin="0,4,0,0" />
 
-                <TextBlock Text="JVM 参数" FontSize="10.5"
+                <TextBlock Text="JVM 参数" FontSize="11"
                            Foreground="{DynamicResource Muted}" Margin="0,12,0,0" />
                 <Border Background="{DynamicResource Surface}" Margin="0,5,0,0"
                         BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
                         CornerRadius="6" Padding="8,5">
                     <Grid>
                         <TextBlock Text="例如 -XX:+UseG1GC -XX:MaxGCPauseMillis=50"
-                                   FontSize="10.5" Foreground="{DynamicResource Faint}"
+                                   FontSize="11" Foreground="{DynamicResource Faint}"
                                    IsHitTestVisible="False"
                                    Visibility="{Binding DefaultJvmArgs, Converter={StaticResource EmptyToVisibility}}" />
                         <TextBox Text="{Binding DefaultJvmArgs, UpdateSourceTrigger=PropertyChanged}"
-                                 Background="Transparent" BorderThickness="0" FontSize="10.5"
+                                 Background="Transparent" BorderThickness="0" FontSize="11"
                                  Foreground="{DynamicResource Text}" />
                     </Grid>
                 </Border>
 
-                <TextBlock Text="游戏参数" FontSize="10.5"
+                <TextBlock Text="游戏参数" FontSize="11"
                            Foreground="{DynamicResource Muted}" Margin="0,12,0,0" />
                 <Border Background="{DynamicResource Surface}" Margin="0,5,0,0"
                         BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
                         CornerRadius="6" Padding="8,5">
                     <Grid>
                         <TextBlock Text="例如 --demo"
-                                   FontSize="10.5" Foreground="{DynamicResource Faint}"
+                                   FontSize="11" Foreground="{DynamicResource Faint}"
                                    IsHitTestVisible="False"
                                    Visibility="{Binding DefaultGameArgs, Converter={StaticResource EmptyToVisibility}}" />
                         <TextBox Text="{Binding DefaultGameArgs, UpdateSourceTrigger=PropertyChanged}"
-                                 Background="Transparent" BorderThickness="0" FontSize="10.5"
+                                 Background="Transparent" BorderThickness="0" FontSize="11"
                                  Foreground="{DynamicResource Text}" />
                     </Grid>
                 </Border>
 
                 <TextBlock Text="JVM 参数会拼在实例「额外参数」之前；游戏参数只传给游戏本体，也是全局 → 实例。不要在这里填 -Xmx（请用内存设置）。"
-                           FontSize="9.5" Foreground="{DynamicResource Faint}"
+                           FontSize="11" Foreground="{DynamicResource Faint}"
                            Margin="0,8,0,0" TextWrapping="Wrap" />
             </StackPanel>
         </Border>
@@ -689,7 +690,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
-                        <TextBlock Text="主题" FontSize="10.5"
+                        <TextBlock Text="主题" FontSize="11"
                                    Foreground="{DynamicResource Muted}" />
                         <ComboBox ItemsSource="{Binding ThemeOptions}"
                                   SelectedItem="{Binding SelectedTheme}"
@@ -701,9 +702,9 @@
                     </StackPanel>
                     <StackPanel Grid.Column="1" Margin="20,0,0,0" Width="230">
                         <Grid>
-                            <TextBlock Text="窗口缩放" FontSize="10.5"
+                            <TextBlock Text="窗口缩放" FontSize="11"
                                        Foreground="{DynamicResource Muted}" />
-                            <TextBlock Text="{Binding UiScaleText}" FontSize="10.5"
+                            <TextBlock Text="{Binding UiScaleText}" FontSize="11"
                                        HorizontalAlignment="Right"
                                        Foreground="{DynamicResource Text}" />
                         </Grid>
@@ -715,9 +716,9 @@
 
                 <StackPanel Margin="0,14,0,0" Width="400" HorizontalAlignment="Left">
                     <Grid>
-                        <TextBlock Text="最大化缩放" FontSize="10.5"
+                        <TextBlock Text="最大化缩放" FontSize="11"
                                    Foreground="{DynamicResource Muted}" />
-                        <TextBlock Text="{Binding UiScaleMaximizedText}" FontSize="10.5"
+                        <TextBlock Text="{Binding UiScaleMaximizedText}" FontSize="11"
                                    HorizontalAlignment="Right"
                                    Foreground="{DynamicResource Text}" />
                     </Grid>
@@ -727,12 +728,12 @@
                 </StackPanel>
 
                 <CheckBox Content="减少动效（跳过提示条滑入/淡出）"
-                          Margin="0,14,0,0" FontSize="10.5"
+                          Margin="0,14,0,0" FontSize="11"
                           Foreground="{DynamicResource Text}"
                           IsChecked="{Binding ReduceMotion}" />
 
                 <TextBlock Text="普通窗口与最大化各记一档：默认 100% / 150%，最大化、还原时自动切换。"
-                           FontSize="9.5" Foreground="{DynamicResource Faint}"
+                           FontSize="11" Foreground="{DynamicResource Faint}"
                            Margin="0,10,0,0" TextWrapping="Wrap" />
             </StackPanel>
         </Border>
@@ -763,7 +764,7 @@
                            Foreground="{DynamicResource Text}" />
 
                 <StackPanel Width="230" HorizontalAlignment="Left" Margin="0,12,0,0">
-                    <TextBlock Text="下载线程" FontSize="10.5"
+                    <TextBlock Text="下载线程" FontSize="11"
                                Foreground="{DynamicResource Muted}" />
                     <ComboBox ItemsSource="{Binding ThreadOptions}"
                               SelectedItem="{Binding SelectedThreads}"
@@ -771,11 +772,11 @@
                               Margin="0,5,0,0" Padding="8,5" />
                 </StackPanel>
                 <TextBlock Text="线程越多越快，但可能被服务器限速；6 是 PCL 的默认值。"
-                           FontSize="9.5" Foreground="{DynamicResource Faint}"
+                           FontSize="11" Foreground="{DynamicResource Faint}"
                            Margin="0,8,0,0" TextWrapping="Wrap" />
 
                 <StackPanel Width="230" HorizontalAlignment="Left" Margin="0,12,0,0">
-                    <TextBlock Text="下载限速" FontSize="10.5"
+                    <TextBlock Text="下载限速" FontSize="11"
                                Foreground="{DynamicResource Muted}" />
                     <ComboBox ItemsSource="{Binding SpeedLimitOptions}"
                               SelectedItem="{Binding SelectedSpeedLimit}"
@@ -783,14 +784,14 @@
                               Margin="0,5,0,0" Padding="8,5" />
                 </StackPanel>
                 <TextBlock Text="限速只影响启动器下载；游戏内 AutoModpack 不受影响。修改后立即生效。"
-                           FontSize="9.5" Foreground="{DynamicResource Faint}"
+                           FontSize="11" Foreground="{DynamicResource Faint}"
                            Margin="0,8,0,0" TextWrapping="Wrap" />
 
                 <Border Height="1" Background="{DynamicResource BorderColor}" Margin="0,12,0,10" />
-                <TextBlock Text="{Binding DownloadRetryText}" FontSize="9.5"
+                <TextBlock Text="{Binding DownloadRetryText}" FontSize="11"
                            Foreground="{DynamicResource Faint}" TextWrapping="Wrap" />
                 <TextBlock Text="当前重试策略固定，不提供“看起来可调、实际不生效”的开关。"
-                           FontSize="9" Foreground="{DynamicResource Faint}"
+                           FontSize="11" Foreground="{DynamicResource Faint}"
                            Margin="0,3,0,0" TextWrapping="Wrap" />
 
                 <Border Height="1" Background="{DynamicResource BorderColor}" Margin="0,12,0,12" />
@@ -799,10 +800,10 @@
                           IsChecked="{Binding UseMirror}"
                           Foreground="{DynamicResource Text}" FontSize="11" />
                 <TextBlock Text="作用域：全局 · 生效：立即（下次下载就换源）"
-                           FontSize="9.5" Foreground="{DynamicResource Faint}"
+                           FontSize="11" Foreground="{DynamicResource Faint}"
                            Margin="0,8,0,0" TextWrapping="Wrap" />
                 <TextBlock Text="镜像只改 Mojang 元数据与库；客户端 jar、资源对象走官方 CDN（实测镜像二进制更慢）。失败会自动回退官方。"
-                           FontSize="9.5" Foreground="{DynamicResource Faint}"
+                           FontSize="11" Foreground="{DynamicResource Faint}"
                            Margin="0,4,0,0" TextWrapping="Wrap" />
             </StackPanel>
         </Border>
@@ -831,7 +832,7 @@
             <StackPanel>
                 <TextBlock Text="日志与诊断" FontSize="13" FontWeight="SemiBold"
                            Foreground="{DynamicResource Text}" />
-                <TextBlock Text="遇到问题先打诊断包，发给开发者能直接定位" FontSize="9.5"
+                <TextBlock Text="遇到问题先打诊断包，发给开发者能直接定位" FontSize="11"
                            Foreground="{DynamicResource Faint}" Margin="0,4,0,0" />
 
                 <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
@@ -841,7 +842,7 @@
                             Command="{Binding CreateDiagnosticBundleCommand}" />
                 </StackPanel>
 
-                <TextBlock FontSize="9.5" Foreground="{DynamicResource Faint}"
+                <TextBlock FontSize="11" Foreground="{DynamicResource Faint}"
                            Margin="0,8,0,0" TextWrapping="Wrap" LineHeight="16">
                     <Run Text="诊断包只含 logs 与 last-launch.txt，不含账号令牌。" />
                     <LineBreak />
@@ -875,10 +876,10 @@
                 <TextBlock Text="启动器更新" FontSize="13" FontWeight="SemiBold"
                            Foreground="{DynamicResource Text}" />
                 <TextBlock Text="只检查版本并打开下载页，不会静默替换当前 exe。"
-                           FontSize="9.5" Foreground="{DynamicResource Faint}"
+                           FontSize="11" Foreground="{DynamicResource Faint}"
                            Margin="0,4,0,0" TextWrapping="Wrap" />
 
-                <TextBlock Text="更新源 JSON" FontSize="10.5" Foreground="{DynamicResource Muted}"
+                <TextBlock Text="更新源 JSON" FontSize="11" Foreground="{DynamicResource Muted}"
                            Margin="0,10,0,0" />
                 <TextBox Text="{Binding UpdateFeedUrl, UpdateSourceTrigger=LostFocus}"
                          AutomationProperties.Name="启动器更新源地址"
@@ -901,10 +902,10 @@
                             Visibility="{Binding HasLauncherUpdate, Converter={StaticResource BoolToVisibility}}" />
                 </StackPanel>
 
-                <TextBlock Text="{Binding LauncherUpdateMessage}" FontSize="10"
+                <TextBlock Text="{Binding LauncherUpdateMessage}" FontSize="11"
                            Foreground="{DynamicResource Muted}" Margin="0,8,0,0"
                            TextWrapping="Wrap" />
-                <TextBlock Text="{Binding LauncherUpdateNotes}" FontSize="9.5"
+                <TextBlock Text="{Binding LauncherUpdateNotes}" FontSize="11"
                            Foreground="{DynamicResource Faint}" Margin="0,4,0,0"
                            TextWrapping="Wrap" />
             </StackPanel>
@@ -923,7 +924,7 @@
                 <TextBlock Text="启动前自动快照" FontSize="13" FontWeight="SemiBold"
                            Foreground="{DynamicResource Text}" />
                 <TextBlock Text="作用域：全局 · 生效：下次启动游戏"
-                           FontSize="9.5" Foreground="{DynamicResource Faint}" Margin="0,4,0,0" />
+                           FontSize="11" Foreground="{DynamicResource Faint}" Margin="0,4,0,0" />
 
                 <CheckBox Content="启动游戏前自动备份存档 / config / options.txt"
                           IsChecked="{Binding AutoSnapshotBeforeLaunch}"
@@ -931,18 +932,18 @@
                           Margin="0,10,0,0" />
 
                 <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                    <TextBlock Text="自动快照保留" FontSize="10.5" VerticalAlignment="Center"
+                    <TextBlock Text="自动快照保留" FontSize="11" VerticalAlignment="Center"
                                Foreground="{DynamicResource Muted}" />
                     <ComboBox ItemsSource="{Binding SnapshotRetentionOptions}"
                               SelectedItem="{Binding SnapshotRetention}"
                               AutomationProperties.Name="自动快照保留份数"
                               Width="90" Margin="8,0,0,0" Padding="8,5" />
-                    <TextBlock Text="份" FontSize="10.5" VerticalAlignment="Center"
+                    <TextBlock Text="份" FontSize="11" VerticalAlignment="Center"
                                Foreground="{DynamicResource Muted}" Margin="6,0,0,0" />
                 </StackPanel>
 
                 <TextBlock Text="只清理自动创建的快照，不删除手动快照。大存档可能让启动稍慢，默认关闭。"
-                           FontSize="9.5" Foreground="{DynamicResource Faint}"
+                           FontSize="11" Foreground="{DynamicResource Faint}"
                            Margin="0,8,0,0" TextWrapping="Wrap" />
             </StackPanel>
         </Border>
@@ -960,7 +961,7 @@
                 <TextBlock Text="设置导入导出" FontSize="13" FontWeight="SemiBold"
                            Foreground="{DynamicResource Text}" />
                 <TextBlock Text="导出主题、缩放、下载、默认内存和启动参数；不含游戏目录、账号令牌、Java 路径"
-                           FontSize="9.5" Foreground="{DynamicResource Faint}" Margin="0,4,0,0"
+                           FontSize="11" Foreground="{DynamicResource Faint}" Margin="0,4,0,0"
                            TextWrapping="Wrap" />
 
                 <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
@@ -972,7 +973,7 @@
                             IsEnabled="{Binding Transfer.IsBusy, Converter={StaticResource InverseBool}}" />
                 </StackPanel>
 
-                <TextBlock Text="{Binding Transfer.StatusText}" FontSize="9.5"
+                <TextBlock Text="{Binding Transfer.StatusText}" FontSize="11"
                            Foreground="{DynamicResource Faint}" Margin="0,8,0,0"
                            TextWrapping="Wrap" />
             </StackPanel>
@@ -991,7 +992,7 @@
                 <TextBlock Text="缓存清理" FontSize="13" FontWeight="SemiBold"
                            Foreground="{DynamicResource Text}" />
                 <TextBlock Text="只清理启动器自己的临时文件；不会动存档、mods、版本和资源库"
-                           FontSize="9.5" Foreground="{DynamicResource Faint}" Margin="0,4,0,0" />
+                           FontSize="11" Foreground="{DynamicResource Faint}" Margin="0,4,0,0" />
 
                 <ItemsControl ItemsSource="{Binding Cache.Categories}" Margin="0,10,0,0">
                     <ItemsControl.ItemTemplate>
@@ -1007,17 +1008,17 @@
                                           Foreground="{DynamicResource Text}">
                                     <StackPanel>
                                         <TextBlock Text="{Binding Title}" FontSize="11" />
-                                        <TextBlock Text="{Binding Description}" FontSize="9"
+                                        <TextBlock Text="{Binding Description}" FontSize="11"
                                                    Foreground="{DynamicResource Faint}"
                                                    TextWrapping="Wrap" Margin="0,2,0,0" />
                                     </StackPanel>
                                 </CheckBox>
 
                                 <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Top">
-                                    <TextBlock Text="{Binding SizeText}" FontSize="10.5"
+                                    <TextBlock Text="{Binding SizeText}" FontSize="11"
                                                HorizontalAlignment="Right"
                                                Foreground="{DynamicResource Text}" />
-                                    <TextBlock Text="{Binding CountText}" FontSize="9"
+                                    <TextBlock Text="{Binding CountText}" FontSize="11"
                                                HorizontalAlignment="Right"
                                                Foreground="{DynamicResource Faint}" />
                                 </StackPanel>
@@ -1033,7 +1034,7 @@
                     <Button Content="清理选中" Style="{StaticResource GhostButton}" Padding="12,6" Margin="8,0,0,0"
                             Command="{Binding Cache.CleanSelectedCommand}"
                             IsEnabled="{Binding Cache.IsBusy, Converter={StaticResource InverseBool}}" />
-                    <TextBlock Text="{Binding Cache.StatusText}" FontSize="9.5" Margin="10,0,0,0"
+                    <TextBlock Text="{Binding Cache.StatusText}" FontSize="11" Margin="10,0,0,0"
                                VerticalAlignment="Center" Foreground="{DynamicResource Faint}"
                                TextWrapping="Wrap" MaxWidth="360" />
                 </StackPanel>
@@ -1053,7 +1054,7 @@
                 <TextBlock Text="重置" FontSize="13" FontWeight="SemiBold"
                            Foreground="{DynamicResource Text}" />
                 <TextBlock Text="只恢复设置默认值；账号、游戏目录、实例设置、存档都不动"
-                           FontSize="9.5" Foreground="{DynamicResource Faint}" Margin="0,3,0,0" />
+                           FontSize="11" Foreground="{DynamicResource Faint}" Margin="0,3,0,0" />
 
                 <WrapPanel Margin="0,10,0,0">
                     <Button Content="重置外观" Style="{StaticResource GhostButton}" Padding="12,6"
@@ -1069,7 +1070,7 @@
         </Border>
 
         <TextBlock Text="设置已保存在本机 · 修改后自动写入"
-                   FontSize="9" Foreground="{DynamicResource Faint}" Margin="2,8,0,0" />
+                   FontSize="11" Foreground="{DynamicResource Faint}" Margin="2,8,0,0" />
         </StackPanel>
 
         </StackPanel>

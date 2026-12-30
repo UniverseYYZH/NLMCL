@@ -374,6 +374,46 @@ namespace NLMCL.Tests
             Assert.Contains(current, archives);
         }
 
+        [Fact]
+        public async Task Backup_does_not_prune_archives_of_another_instance_with_a_shared_prefix()
+        {
+            string instance = Path.Combine(_root, "versions", "Pack");
+            Directory.CreateDirectory(instance);
+            AppPaths paths = new AppPaths(Path.Combine(_root, "data"), portable: true);
+            string directory = Path.Combine(paths.DataRoot, "modpack-backups");
+            Directory.CreateDirectory(directory);
+
+            DateTime now = DateTime.UtcNow;
+            string[] history = new string[6];
+            for (int index = 0; index < history.Length; index++)
+            {
+                DateTime timestamp = now.AddDays(-index - 1);
+                history[index] = Path.Combine(directory, $"Pack-{timestamp:yyyyMMdd-HHmmss}.zip");
+                File.WriteAllText(history[index], "Pack");
+                File.SetLastWriteTimeUtc(history[index], timestamp);
+            }
+
+            const string sentinel = "Pack-Pro backup must remain intact";
+            DateTime otherTimestamp = now.AddDays(-30);
+            string otherBackup = Path.Combine(directory, $"Pack-Pro-{otherTimestamp:yyyyMMdd-HHmmss}.zip");
+            File.WriteAllText(otherBackup, sentinel);
+            File.SetLastWriteTimeUtc(otherBackup, otherTimestamp);
+
+            ModpackUpdateService service = new ModpackUpdateService(
+                new FakeDownload("[]"), new FakePackages(), paths);
+            string current = await service.BackupAsync(instance, CancellationToken.None);
+
+            Assert.True(File.Exists(current), current);
+            for (int index = 0; index < 4; index++)
+            {
+                Assert.True(File.Exists(history[index]), history[index]);
+            }
+            Assert.False(File.Exists(history[4]), history[4]);
+            Assert.False(File.Exists(history[5]), history[5]);
+            Assert.True(File.Exists(otherBackup), otherBackup);
+            Assert.Equal(sentinel, File.ReadAllText(otherBackup));
+        }
+
         public void Dispose()
         {
             try
